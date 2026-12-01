@@ -260,10 +260,27 @@ export interface ActionTrack {
   keys: PoseKeyframe[]
 }
 
-/** 新动作时间线；旧 timeline.keyframes 继续作为相机/对象整体变换兼容层。 */
+/** 独立相机运动轨；切镜仍用 timeline.cameraCuts。 */
+export interface CameraKeyframe {
+  frame: number
+  position: Vec3
+  rotation: Vec3
+  focal: number
+  aperture: number
+  focusDistance: number
+  dof: boolean
+}
+
+export interface CameraTrack {
+  cameraId: string
+  keys: CameraKeyframe[]
+}
+
+/** 新动作时间线；旧 timeline.keyframes 继续作为对象整体变换兼容层。 */
 export interface AnimationDocument {
   version: 1
   actionTracks: ActionTrack[]
+  cameraTracks: CameraTrack[]
 }
 
 /** 节目切镜：从 frame 起，输出画面切换到 cameraId，直到下一个切点。 */
