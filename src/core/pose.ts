@@ -12,10 +12,23 @@ export const JOINT_IDS = [
   'leftKnee',
   'rightHip',
   'rightKnee',
+  'leftWrist',
+  'rightWrist',
+  'leftAnkle',
+  'rightAnkle',
+  'leftToe',
+  'rightToe',
 ] as const
 
 export type JointId = (typeof JOINT_IDS)[number]
 export type JointMap = Partial<Record<JointId, Vec3>>
+
+export const SIMPLE_JOINT_IDS: readonly JointId[] = JOINT_IDS.slice(0, 11)
+export const STANDARD_JOINT_IDS: readonly JointId[] = JOINT_IDS
+
+export function jointIdsForProfile(profile: 'simple' | 'standard'): readonly JointId[] {
+  return profile === 'standard' ? STANDARD_JOINT_IDS : SIMPLE_JOINT_IDS
+}
 
 export const JOINT_LABELS: Record<JointId, string> = {
   spine: '脊柱',
@@ -29,6 +42,12 @@ export const JOINT_LABELS: Record<JointId, string> = {
   leftKnee: '左膝',
   rightHip: '右髋',
   rightKnee: '右膝',
+  leftWrist: '左腕',
+  rightWrist: '右腕',
+  leftAnkle: '左踝',
+  rightAnkle: '右踝',
+  leftToe: '左脚趾',
+  rightToe: '右脚趾',
 }
 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 }
@@ -72,7 +91,19 @@ export function mirrorJoints(joints: JointMap): JointMap {
                     ? 'rightKnee'
                     : id === 'rightKnee'
                       ? 'leftKnee'
-                      : id
+                      : id === 'leftWrist'
+                        ? 'rightWrist'
+                        : id === 'rightWrist'
+                          ? 'leftWrist'
+                          : id === 'leftAnkle'
+                            ? 'rightAnkle'
+                            : id === 'rightAnkle'
+                              ? 'leftAnkle'
+                              : id === 'leftToe'
+                                ? 'rightToe'
+                                : id === 'rightToe'
+                                  ? 'leftToe'
+                                  : id
     result[mirrored] = { x: value.x, y: -value.y, z: -value.z }
   }
   return result
