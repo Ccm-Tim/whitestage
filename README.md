@@ -6,8 +6,8 @@
 
 ## 使用说明书
 
-- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.2.0.pdf)
-- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.2.0.docx)
+- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.2.1.pdf)
+- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.2.1.docx)
 - [GitHub Releases 下载](https://github.com/Ccm-Tim/whitestage/releases/latest)
 
 ---
@@ -52,8 +52,8 @@ npm run package:portable
 会先清理并重建 `dist/`，然后生成：
 
 - `release/WhiteStage/`：可直接运行的发布目录，不需要 `npm install` / Vite；
-- `release/WhiteStage-v0.2.0.zip`：标准版（需要 Node.js）；
-- `release/WhiteStage-v0.2.0-portable.zip`：便携版（内置 Node.js 运行时）。
+- `release/WhiteStage-v0.2.1.zip`：标准版（需要 Node.js）；
+- `release/WhiteStage-v0.2.1-portable.zip`：便携版（内置 Node.js 运行时）。
 
 下载已构建版本：
 
@@ -95,6 +95,7 @@ npm run package:portable
 - **AI 辅助导出**：对象页一键导出当前预览机位内可见人偶的部件 ID 色图、逐部件 mask、parts.json 和说明文件，可直接用于 AI 替换 / 分割 / 标注
 - **角色编辑器**：选中人偶后「编辑角色」打开独立窗口，11 个关节（脊柱 / 脖子 / 头 / 左右肩 / 肘 / 髋 / 膝）的 XYZ 旋转；可直接点击身体部位选中关节、拖动旋转手柄，也可用滑杆精确微调；快速姿势（站立 / 半蹲 / 坐地 / 趴下 / 英雄落地）+ 整体高度 / 前后 / 俯仰 / 朝向 / 侧翻；关节节点与旋转轴可显隐；支持左右镜像、重置；保存为「我的角色」，系统自带角色不可删除，自定义角色可删除、导出 `.wsc.json`、导入
 - **动作库**：内置太极起势、太极云手、刀术起势劈砍、长枪拦拿扎、空手戒备等姿势片段，一键插入当前帧并展开为姿势关键帧
+- **Agent 渲染**：`render.frame` 渲染单帧 PNG，`render.video` 渲染 WebM/MP4/PNG 序列并写入 `artifacts/`；Agent 可通过 RPC 触发，不需要手动点导出
 - **手部武器**：剑 / 棍 / 刀 / 手刀 / 手枪 / 步枪 / 大刀 / 长枪，可挂左手或右手，支持武器缩放与握持 XYZ 旋转；随姿势一起保存到自定义角色，场景与 AI 部件导出都会包含武器
 - **本地 Agent 控制**：本地 HTTP 桥接端口 8787，外部 Agent 可通过 `POST /rpc` 读取/修改工程、机位、对象、舞台、预览、纯色背景、截图等；只监听 127.0.0.1，默认 Token `whitestage-local`
 - **AI 接口（预留）**：场景页可保存 OpenAI 兼容 / 自定义 Base URL、模型、API Key；当前只保存在本机、不发起网络请求，后续聊天/文件/指令控制复用 Agent 命令总线
