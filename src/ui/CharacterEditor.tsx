@@ -586,6 +586,32 @@ export function CharacterEditor({ object, onClose }: Props) {
                       <option value="left">左手</option>
                     </select>
                   </Field>
+                  {weapon.hand === 'right' &&
+                  (weapon.type === 'spear' || weapon.type === 'staff' || weapon.type === 'broadsword') ? (
+                    <>
+                      <Toggle
+                        label="双手握持"
+                        hint="左手自动抓握枪杆支撑点，减少长兵器单手穿模"
+                        checked={weapon.twoHanded === true}
+                        onChange={() =>
+                          setWeapon({ ...weapon, twoHanded: !weapon.twoHanded })
+                        }
+                      />
+                      {weapon.twoHanded ? (
+                        <SliderField
+                          label="支撑手握点"
+                          min={-1.5}
+                          max={0.6}
+                          step={0.01}
+                          value={weapon.supportGrip ?? -0.25}
+                          unit="m"
+                          onChange={(value) =>
+                            setWeapon({ ...weapon, supportGrip: value })
+                          }
+                        />
+                      ) : null}
+                    </>
+                  ) : null}
                   <SliderField
                     label="武器缩放"
                     min={0.1}
