@@ -120,8 +120,9 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
 }
 
 export interface EngineCallbacks {
-  onSelectCamera: (id: string | null) => void
-  onSelectObject: (id: string | null) => void
+  onSelectCamera: (id: string | null, additive?: boolean) => void
+  onSelectObject: (id: string | null, additive?: boolean) => void
+  onSelectMany: (cameraIds: string[], objectIds: string[], additive?: boolean) => void
   onCameraChange: (id: string, patch: { position?: Vec3; rotation?: Vec3 }) => void
   onObjectChange: (
     id: string,
@@ -390,6 +391,19 @@ export class Engine {
   private objectRigs = new Map<string, ObjectRig>()
   private selectedId: string | null = null
   private selectedObjectId: string | null = null
+  private selectedCameraIds: string[] = []
+  private selectedObjectIds: string[] = []
+  private selectionPivot = new THREE.Group()
+  private selectionBoxEl: HTMLDivElement
+  private boxStart = { x: 0, y: 0 }
+  private boxing = false
+  private boxDragged = false
+  private multiDrag:
+    | {
+        pivotStart: THREE.Vector3
+        roots: { root: THREE.Object3D; start: THREE.Vector3; kind: 'camera' | 'object'; id: string }[]
+      }
+    | null = null
   private draggingId: string | null = null
   private draggingObjectId: string | null = null
   private lastGizmoDrop = 0
@@ -434,6 +448,15 @@ export class Engine {
     const canvas = this.renderer.domElement
     canvas.style.cssText = 'width:100%;height:100%;display:block;outline:none'
     container.appendChild(canvas)
+
+    this.selectionPivot.name = 'WhiteStageSelectionPivot'
+    this.scene = new THREE.Scene()
+    this.scene.add(this.selectionPivot)
+
+    this.selectionBoxEl = document.createElement('div')
+    this.selectionBoxEl.style.cssText =
+      'position:absolute;display:none;border:1px solid #64b5ff;background:rgba(70,150,255,0.12);pointer-events:none;z-index:30;'
+    container.appendChild(this.selectionBoxEl)
 
     this.scene = new THREE.Scene()
     this.scene.background = new THREE.Color('#eef0f2')
@@ -640,6 +663,19 @@ export class Engine {
       if (active) {
         this.draggingId = this.selectedId
         this.draggingObjectId = this.selectedObjectId
+        const ids = [...this.selectedCameraIds, ...this.selectedObjectIds]
+        if (ids.length > 1) {
+          const roots: NonNullable<typeof this.multiDrag>['roots'] = []
+          for (const id of this.selectedCameraIds) {
+            const rig = this.rigs.get(id)
+            if (rig) roots.push({ root: rig.root, start: rig.root.position.clone(), kind: 'camera', id })
+          }
+          for (const id of this.selectedObjectIds) {
+            const rig = this.objectRigs.get(id)
+            if (rig) roots.push({ root: rig.root, start: rig.root.position.clone(), kind: 'object', id })
+          }
+          this.multiDrag = { pivotStart: this.selectionPivot.position.clone(), roots }
+        }
       } else {
         this.draggingId = null
         this.draggingObjectId = null
@@ -651,12 +687,15 @@ export class Engine {
       this.draggingId = null
       this.draggingObjectId = null
       this.emitTransform()
+      this.multiDrag = null
+      this.applySelection()
       this.lastGizmoDrop = performance.now()
     })
 
     this.raycaster.layers.enable(HELPER_LAYER)
 
     canvas.addEventListener('pointerdown', this.onPointerDown)
+    canvas.addEventListener('pointermove', this.onPointerMove)
     canvas.addEventListener('pointerup', this.onPointerUp)
 
     this.lockTexture = createLockTexture()
@@ -677,16 +716,75 @@ export class Engine {
 
   private onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return
+    if (this.transform.dragging || this.transform.axis) return
     this.panGesture = event.ctrlKey || event.metaKey || event.altKey || this.panModifierActive
     this.downPos = { x: event.clientX, y: event.clientY }
+    this.boxStart = { x: event.clientX, y: event.clientY }
+    this.boxing = this.tool === 'select' && !this.panGesture && !this.pickMode
+    this.boxDragged = false
+    if (this.boxing) this.selectionBoxEl.style.display = 'none'
+  }
+
+  private onPointerMove = (event: PointerEvent) => {
+    if (!this.boxing) return
+    const dx = event.clientX - this.boxStart.x
+    const dy = event.clientY - this.boxStart.y
+    if (Math.hypot(dx, dy) < 5) return
+    this.boxDragged = true
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const left = Math.min(this.boxStart.x, event.clientX) - rect.left
+    const top = Math.min(this.boxStart.y, event.clientY) - rect.top
+    this.selectionBoxEl.style.display = 'block'
+    this.selectionBoxEl.style.left = `${left}px`
+    this.selectionBoxEl.style.top = `${top}px`
+    this.selectionBoxEl.style.width = `${Math.abs(dx)}px`
+    this.selectionBoxEl.style.height = `${Math.abs(dy)}px`
+  }
+
+  private selectInBox(x1: number, y1: number, x2: number, y2: number, additive: boolean) {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const minX = Math.min(x1, x2)
+    const maxX = Math.max(x1, x2)
+    const minY = Math.min(y1, y2)
+    const maxY = Math.max(y1, y2)
+    const cameraIds: string[] = []
+    const objectIds: string[] = []
+    const test = (position: THREE.Vector3) => {
+      const projected = position.clone().project(this.editorCamera)
+      const sx = rect.left + ((projected.x + 1) / 2) * rect.width
+      const sy = rect.top + ((1 - projected.y) / 2) * rect.height
+      return sx >= minX && sx <= maxX && sy >= minY && sy <= maxY && projected.z < 1
+    }
+    for (const rig of this.rigs.values()) {
+      if (rig.root.visible && test(rig.root.position)) cameraIds.push(rig.id)
+    }
+    for (const rig of this.objectRigs.values()) {
+      if (!rig.root.visible) continue
+      const point = rig.root.position.clone()
+      point.y += 0.9 * rig.root.scale.y
+      if (test(point)) objectIds.push(rig.id)
+    }
+    this.callbacks.onSelectMany(cameraIds, objectIds, additive)
   }
 
   private onPointerUp = (event: PointerEvent) => {
     if (event.button !== 0) return
     if (this.panGesture) {
       this.panGesture = false
+      this.boxing = false
+      this.selectionBoxEl.style.display = 'none'
       return
     }
+    if (this.boxing) {
+      this.boxing = false
+      this.selectionBoxEl.style.display = 'none'
+      if (this.boxDragged) {
+        this.boxDragged = false
+        this.selectInBox(this.boxStart.x, this.boxStart.y, event.clientX, event.clientY, event.shiftKey)
+        return
+      }
+    }
+    if (performance.now() - this.lastGizmoDrop < 220) return
     if (performance.now() - this.lastGizmoDrop < 220) return
     if (this.transform.dragging || this.transform.axis) return
     const dx = event.clientX - this.downPos.x
@@ -732,14 +830,13 @@ export class Engine {
     }
 
     if (firstObjectId) {
-      this.callbacks.onSelectObject(firstObjectId)
-      this.callbacks.onSelectCamera(null)
+      this.callbacks.onSelectObject(firstObjectId, event.shiftKey)
+      if (!event.shiftKey) this.callbacks.onSelectCamera(null)
     } else if (firstCameraId) {
-      this.callbacks.onSelectCamera(firstCameraId)
-      this.callbacks.onSelectObject(null)
-    } else {
-      this.callbacks.onSelectCamera(null)
-      this.callbacks.onSelectObject(null)
+      this.callbacks.onSelectCamera(firstCameraId, event.shiftKey)
+      if (!event.shiftKey) this.callbacks.onSelectObject(null)
+    } else if (!event.shiftKey) {
+      this.callbacks.onSelectMany([], [])
     }
   }
 
@@ -994,6 +1091,34 @@ export class Engine {
   }
 
   private emitTransform() {
+    if (this.multiDrag) {
+      const delta = this.selectionPivot.position.clone().sub(this.multiDrag.pivotStart)
+      for (const entry of this.multiDrag.roots) {
+        entry.root.position.copy(entry.start).add(delta)
+        const position = {
+          x: entry.root.position.x,
+          y: entry.root.position.y,
+          z: entry.root.position.z,
+        }
+        if (entry.kind === 'camera') {
+          const euler = new THREE.Euler().setFromQuaternion(entry.root.quaternion, 'YXZ')
+          this.callbacks.onCameraChange(entry.id, {
+            position,
+            rotation: { x: deg(euler.x), y: deg(euler.y), z: deg(euler.z) },
+          })
+        } else {
+          const allowedY = this.objectRigs.get(entry.id)?.allowUnderground ? position.y : Math.max(0, position.y)
+          entry.root.position.y = allowedY
+          const euler = new THREE.Euler().setFromQuaternion(entry.root.quaternion, 'YXZ')
+          this.callbacks.onObjectChange(entry.id, {
+            position: { ...position, y: allowedY },
+            rotation: { x: deg(euler.x), y: deg(euler.y), z: deg(euler.z) },
+            scale: { x: entry.root.scale.x, y: entry.root.scale.y, z: entry.root.scale.z },
+          })
+        }
+      }
+      return
+    }
     if (this.selectedObjectId) {
       const rig = this.objectRigs.get(this.selectedObjectId)
       if (!rig) return
@@ -1028,21 +1153,51 @@ export class Engine {
   }
 
   private applySelection() {
+    const cameraIds = new Set(this.selectedCameraIds)
+    const objectIds = new Set(this.selectedObjectIds)
     for (const rig of this.rigs.values()) {
-      const on = rig.id === this.selectedId
+      const on = cameraIds.has(rig.id)
       rig.frustum.visible = on
       rig.ring.visible = on
     }
     for (const rig of this.objectRigs.values()) {
       if (rig.ring) {
-        rig.ring.visible = !this.pickMode && rig.id === this.selectedObjectId && rig.root.visible
+        rig.ring.visible = !this.pickMode && objectIds.has(rig.id) && rig.root.visible
       }
     }
-    if (this.pickMode) {
+    if (this.pickMode || this.tool === 'select') {
       this.transform.detach()
       return
     }
-    if (this.selectedObjectId && this.tool !== 'select') {
+    const total = this.selectedCameraIds.length + this.selectedObjectIds.length
+    if (total > 1) {
+      if (!this.multiDrag) {
+        const roots: THREE.Object3D[] = []
+        for (const id of this.selectedCameraIds) {
+          const rig = this.rigs.get(id)
+          if (rig) roots.push(rig.root)
+        }
+        for (const id of this.selectedObjectIds) {
+          const rig = this.objectRigs.get(id)
+          if (rig) roots.push(rig.root)
+        }
+        if (roots.length === 0) {
+          this.transform.detach()
+          return
+        }
+        const center = new THREE.Vector3()
+        for (const root of roots) center.add(root.position)
+        center.multiplyScalar(1 / roots.length)
+        this.selectionPivot.position.copy(center)
+        this.selectionPivot.rotation.set(0, 0, 0)
+        this.selectionPivot.scale.set(1, 1, 1)
+        this.selectionPivot.updateMatrixWorld(true)
+      }
+      if (this.transform.object !== this.selectionPivot) this.transform.attach(this.selectionPivot)
+      this.transform.setMode('translate')
+      return
+    }
+    if (this.selectedObjectId) {
       const rig = this.objectRigs.get(this.selectedObjectId)
       if (rig) {
         if (this.transform.object !== rig.root) this.transform.attach(rig.root)
@@ -1051,7 +1206,7 @@ export class Engine {
       }
       return
     }
-    if (this.selectedId && this.tool !== 'select') {
+    if (this.selectedId) {
       const rig = this.rigs.get(this.selectedId)
       if (rig) {
         if (this.transform.object !== rig.root) this.transform.attach(rig.root)
@@ -1798,24 +1953,38 @@ export class Engine {
     if (this.selectedObjectId && !this.objectRigs.has(this.selectedObjectId)) {
       this.selectedObjectId = null
     }
+    this.selectedCameraIds = this.selectedCameraIds.filter((id) => this.rigs.has(id))
+    this.selectedObjectIds = this.selectedObjectIds.filter((id) => this.objectRigs.has(id))
+    this.applySelection()
+  }
+
+  setSelection(cameraIds: string[], objectIds: string[]) {
+    this.selectedCameraIds = [...new Set(cameraIds)]
+    this.selectedObjectIds = [...new Set(objectIds)]
+    this.selectedId = this.selectedCameraIds.at(-1) ?? null
+    this.selectedObjectId = this.selectedObjectIds.at(-1) ?? null
     this.applySelection()
   }
 
   setSelected(id: string | null) {
-    this.selectedId = id
-    if (id) this.selectedObjectId = null
-    this.applySelection()
+    this.setSelection(id ? [id] : [], [])
   }
 
   setSelectedObject(id: string | null) {
-    this.selectedObjectId = id
-    if (id) this.selectedId = null
-    this.applySelection()
+    this.setSelection([], id ? [id] : [])
   }
 
   setTool(tool: ToolId) {
     this.tool = tool
     this.applySelection()
+  }
+
+  /** 恢复编辑器默认观察视角；不影响任何输出机位。 */
+  fitView() {
+    this.controls.target.set(0, 1.05, 0)
+    this.editorCamera.position.set(-9.5, 6.4, 12.5)
+    this.editorCamera.lookAt(this.controls.target)
+    this.controls.update()
   }
 
   setPreviewCamera(id: string | null) {
@@ -2307,7 +2476,9 @@ export class Engine {
     this.resizeObserver.disconnect()
     const canvas = this.renderer.domElement
     canvas.removeEventListener('pointerdown', this.onPointerDown)
+    canvas.removeEventListener('pointermove', this.onPointerMove)
     canvas.removeEventListener('pointerup', this.onPointerUp)
+    this.selectionBoxEl.remove()
     this.transform.detach()
     this.modifierCleanup?.()
     this.transform.dispose()
