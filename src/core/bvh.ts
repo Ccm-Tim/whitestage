@@ -40,6 +40,26 @@ const JOINT_MAP: Record<string, string> = {
   RightLeg: 'rightKnee',
   RightFoot: 'rightAnkle',
   RightToeBase: 'rightToe',
+  // CMU / 3ds Max Biped 常见小写命名
+  hip: 'body',
+  pelvis: 'body',
+  abdomen: 'spine',
+  chest: 'spine',
+  spine: 'spine',
+  neck: 'neck',
+  head: 'head',
+  lShldr: 'leftShoulder',
+  lForeArm: 'leftElbow',
+  lHand: 'leftWrist',
+  rShldr: 'rightShoulder',
+  rForeArm: 'rightElbow',
+  rHand: 'rightWrist',
+  lThigh: 'leftHip',
+  lShin: 'leftKnee',
+  lFoot: 'leftAnkle',
+  rThigh: 'rightHip',
+  rShin: 'rightKnee',
+  rFoot: 'rightAnkle',
 }
 
 const EMPTY = (): Vec3 => ({ x: 0, y: 0, z: 0 })
