@@ -4,8 +4,9 @@ import type { ProjectRecord } from '../storage/db'
 import { ASPECTS } from '../core/constants'
 import { formatRelative } from './format'
 import { Brand, LogoMark } from './Logo'
-import { IconFilm, IconFolder, IconPlus, IconTrash } from './Icons'
+import { IconFilm, IconFolder, IconPlay, IconPlus, IconTrash } from './Icons'
 import { Modal } from './Modal'
+import { SHOWCASES } from '../core/showcases'
 
 const AUTOSAVE_OPTIONS = [1, 5, 10, 15, 30, 60]
 
@@ -13,6 +14,7 @@ export function StartScreen() {
   const history = useStore((s) => s.history)
   const autosaveMinutes = useStore((s) => s.autosaveMinutes)
   const createNewProject = useStore((s) => s.createNewProject)
+  const openShowcase = useStore((s) => s.openShowcase)
   const importProject = useStore((s) => s.importProject)
   const openProject = useStore((s) => s.openProject)
   const deleteHistory = useStore((s) => s.deleteHistory)
@@ -125,6 +127,48 @@ export function StartScreen() {
           </div>
         </section>
 
+        <section className="showcase-section">
+          <div className="recent-head">
+            <h2>案例初体验</h2>
+            <span className="showcase-head-note">点开即播放 · 修改另存副本</span>
+          </div>
+          <div className="showcase-grid">
+            {SHOWCASES.map((showcase) => (
+              <button
+                key={showcase.id}
+                className="showcase-card"
+                onClick={() => void openShowcase(showcase.id)}
+              >
+                <div className="showcase-thumb">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${showcase.thumbnail}`}
+                    alt={showcase.title}
+                  />
+                  <span className="showcase-play">
+                    <IconPlay size={13} />
+                    播放案例
+                  </span>
+                  <span className="showcase-badge">常驻案例</span>
+                </div>
+                <div className="showcase-body">
+                  <div className="showcase-title-row">
+                    <h3>{showcase.title}</h3>
+                    <span>15 秒</span>
+                  </div>
+                  <p>{showcase.subtitle}</p>
+                  <div className="showcase-meta">
+                    <span>{showcase.description}</span>
+                  </div>
+                  <div className="showcase-foot">
+                    <span>360 帧 · 4 机位 · 长枪</span>
+                    <b>打开副本 →</b>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="recent">
           <div className="recent-head">
             <h2>最近项目</h2>
@@ -189,7 +233,7 @@ export function StartScreen() {
             </select>
             <span className="setting-hint">工程自动写入本地数据库</span>
           </div>
-          <div className="start-build">WhiteStage · 本地版 v0.1 · M6</div>
+          <div className="start-build">WhiteStage · 本地版 v0.3.0 · M6</div>
         </section>
       </main>
 
