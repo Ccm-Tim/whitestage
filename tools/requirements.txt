@@ -1,0 +1,5 @@
+opencv-python
+numpy
+scipy
+mediapipe>=0.10
+ultralytics
