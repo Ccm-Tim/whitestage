@@ -25,9 +25,11 @@ import {
   applyAnimationAt,
   clearCameraTracks,
   clearPoseTracks,
+  insertActionClip,
   removeCameraKeyframe as removeCameraKeyframeFromProject,
   removePoseKeyframe as removePoseKeyframeFromProject,
 } from '../core/animation'
+import { getActionClip } from '../core/actions'
 import {
   backgroundAssetIds,
   createCamera,
@@ -198,6 +200,7 @@ interface AppState {
   addCameraKeyframe: (cameraId?: string, frame?: number) => void
   removeCameraKeyframe: (cameraId?: string, frame?: number) => void
   clearCameraKeyframes: () => void
+  applyActionClip: (clipId: string, objectId?: string, startFrame?: number) => void
   setDurationFrames: (frames: number) => void
   setAutoKey: (value: boolean) => void
   checkpoint: (key?: string) => void
@@ -1812,6 +1815,40 @@ export const useStore = create<AppState>()(
         applyTimelineAt(s.project, s.playheadFrame)
       })
       get().toast('已清空镜头关键帧', 'success')
+    },
+
+    applyActionClip: (clipId, objectId, startFrame) => {
+      const targetObjectId = objectId ?? get().selectedObjectId
+      if (!targetObjectId) {
+        get().toast('先选中一个人偶', 'info')
+        return
+      }
+      const clip = getActionClip(clipId)
+      if (!clip) {
+        get().toast('动作片段不存在', 'error')
+        return
+      }
+      get().checkpoint('action-clip')
+      let inserted = 0
+      let start = 0
+      set((s) => {
+        if (!s.project) return
+        start = Math.max(
+          0,
+          Math.min(
+            s.project.timeline.durationFrames,
+            Math.round(startFrame ?? s.playheadFrame),
+          ),
+        )
+        inserted = insertActionClip(s.project, targetObjectId, clip, start)
+        s.playheadFrame = start
+        s.dirty = true
+        applyTimelineAt(s.project, start)
+      })
+      get().toast(
+        inserted > 0 ? `已插入「${clip.name}」：${inserted} 个姿势关键帧` : '插入动作失败',
+        inserted > 0 ? 'success' : 'error',
+      )
     },
 
     setDurationFrames: (frames) => {
