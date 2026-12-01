@@ -1,6 +1,7 @@
 import type { Engine } from '../engine/Engine'
 import type { CameraConfig, SceneObject } from '../core/types'
 import { ASPECTS } from '../core/constants'
+import { BUILTIN_ACTION_CLIPS } from '../core/actions'
 import { useStore } from '../store/useStore'
 
 let agentEngine: Engine | null = null
@@ -73,6 +74,8 @@ export const AGENT_COMMANDS = [
   { method: 'pose.addKeyframe', params: { objectId: 'string?', frame: 'number?' } },
   { method: 'pose.removeKeyframe', params: { objectId: 'string?', frame: 'number?' } },
   { method: 'pose.clear', description: '清空所有姿势关键帧' },
+  { method: 'action.list', description: '列出内置动作片段' },
+  { method: 'action.apply', params: { clipId: 'string', objectId: 'string?', frame: 'number?' } },
   { method: 'editor.focus', description: '聚焦当前选中对象' },
   { method: 'editor.screenshot', params: { maxWidth: 'number?' }, description: '当前预览画面截图 dataURL' },
   { method: 'history.undo', description: '撤销上一步编辑' },
@@ -422,6 +425,33 @@ export async function executeAgentCommand(method: string, params: Params = {}): 
     case 'pose.clear':
       state().clearPoseKeyframes()
       return { tracks: project().animation.actionTracks }
+
+    case 'action.list':
+      return {
+        clips: BUILTIN_ACTION_CLIPS.map((clip) => ({
+          id: clip.id,
+          name: clip.name,
+          category: clip.category,
+          durationFrames: clip.durationFrames,
+          keys: clip.keys.length,
+        })),
+      }
+
+    case 'action.apply': {
+      const clipId = str(params, 'clipId')
+      const objectId =
+        typeof params.objectId === 'string' ? params.objectId : state().selectedObjectId ?? undefined
+      state().applyActionClip(
+        clipId,
+        objectId,
+        typeof params.frame === 'number' ? params.frame : undefined,
+      )
+      return {
+        frames: project().animation.actionTracks.find((track) => track.objectId === objectId)?.keys
+          ?.map((key) => key.frame) ?? [],
+        playhead: state().playheadFrame,
+      }
+    }
 
     case 'timeline.addKeyframe':
       state().addKeyframe()
