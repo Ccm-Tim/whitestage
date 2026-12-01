@@ -184,6 +184,9 @@ export interface PreviewState {
 
 export type ObjectCategory = 'mannequin' | 'animal' | 'plant' | 'insect' | 'building' | 'vehicle'
 
+/** 简易骨架保留；标准骨架增加手腕/脚踝/脚趾 */
+export type RigProfile = 'simple' | 'standard'
+
 export type WeaponType = 'sword' | 'staff' | 'knife' | 'handblade' | 'pistol' | 'rifle'
 
 export interface WeaponConfig {
@@ -220,6 +223,8 @@ export interface SceneObject {
   /** 人偶是否显示五官 */
   faceDetail: boolean
   pose: string
+  /** 人偶骨架精度：简易保留现有 11 关节，标准增加手腕/脚踝/脚趾 */
+  rigProfile: RigProfile
   /** 自定义角色：绝对关节旋转（度）；null 时使用预设姿势 */
   joints: Record<string, Vec3> | null
   /** 整体根节点偏移（米）：用于下蹲 / 坐地 / 趴下 / 英雄落地 */
@@ -240,6 +245,25 @@ export interface SceneObject {
 export interface Keyframe {
   frame: number
   snapshot: Record<string, unknown>
+}
+
+/** 关节姿势关键帧：只记录人偶姿态，不绑定武器。 */
+export interface PoseKeyframe {
+  frame: number
+  joints: Record<string, Vec3>
+  bodyOffset: Vec3
+  bodyRotation: Vec3
+}
+
+export interface ActionTrack {
+  objectId: string
+  keys: PoseKeyframe[]
+}
+
+/** 新动作时间线；旧 timeline.keyframes 继续作为相机/对象整体变换兼容层。 */
+export interface AnimationDocument {
+  version: 1
+  actionTracks: ActionTrack[]
 }
 
 /** 节目切镜：从 frame 起，输出画面切换到 cameraId，直到下一个切点。 */
@@ -302,5 +326,6 @@ export interface Project {
     /** 节目镜头切换点；按 frame 升序，当前帧取最后一个 frame <= 当前帧的切点。 */
     cameraCuts: CameraCut[]
   }
+  animation: AnimationDocument
   ui: ProjectUi
 }
