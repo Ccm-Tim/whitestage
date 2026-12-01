@@ -7,6 +7,8 @@ export const WEAPON_OPTIONS: { id: WeaponType; label: string }[] = [
   { id: 'handblade', label: '手刀' },
   { id: 'pistol', label: '手枪' },
   { id: 'rifle', label: '步枪' },
+  { id: 'broadsword', label: '大刀' },
+  { id: 'spear', label: '长枪' },
 ]
 
 const WEAPON_IDS = new Set<WeaponType>(WEAPON_OPTIONS.map((item) => item.id))
@@ -22,6 +24,8 @@ const DEFAULT_ROTATION: Record<WeaponType, Vec3> = {
   handblade: { x: 0, y: 0, z: 0 },
   pistol: { x: 0, y: 0, z: 0 },
   rifle: { x: 0, y: 0, z: 0 },
+  broadsword: { x: -70, y: 0, z: 0 },
+  spear: { x: -90, y: 0, z: 0 },
 }
 
 export function createWeapon(type: WeaponType, hand: 'left' | 'right' = 'right'): WeaponConfig {
