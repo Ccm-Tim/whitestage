@@ -12,9 +12,12 @@ import { TimelineBar } from './TimelineBar'
 import { CameraTimeline } from './CameraTimeline'
 import { PreviewWindow } from './PreviewWindow'
 import { VideoExportDialog } from './VideoExportDialog'
+import { IconReset } from './Icons'
 
 export function Editor() {
   const project = useStore((s) => s.project)
+  const selectedCameraIds = useStore((s) => s.selectedCameraIds)
+  const selectedObjectIds = useStore((s) => s.selectedObjectIds)
   const selectedCameraId = useStore((s) => s.selectedCameraId)
   const selectedObjectId = useStore((s) => s.selectedObjectId)
   const dirty = useStore((s) => s.dirty)
@@ -39,8 +42,10 @@ export function Editor() {
     let instance: Engine
     try {
       instance = new Engine(element, {
-        onSelectCamera: (id) => useStore.getState().selectCamera(id),
-        onSelectObject: (id) => useStore.getState().selectObject(id),
+        onSelectCamera: (id, additive) => useStore.getState().selectCamera(id, additive),
+        onSelectObject: (id, additive) => useStore.getState().selectObject(id, additive),
+        onSelectMany: (cameraIds, objectIds, additive) =>
+          useStore.getState().selectMany(cameraIds, objectIds, additive),
         onCameraChange: (id, patch) => useStore.getState().patchCamera(id, patch),
         onObjectChange: (id, patch) => useStore.getState().patchObject(id, patch),
         onPickTarget: (target) => useStore.getState().completeTargetPick(target),
@@ -69,12 +74,8 @@ export function Editor() {
   }, [engine, project])
 
   useEffect(() => {
-    engine?.setSelected(selectedCameraId)
-  }, [engine, selectedCameraId])
-
-  useEffect(() => {
-    engine?.setSelectedObject(selectedObjectId)
-  }, [engine, selectedObjectId])
+    engine?.setSelection(selectedCameraIds, selectedObjectIds)
+  }, [engine, selectedCameraIds, selectedObjectIds])
 
   useEffect(() => {
     engine?.setTool(tool)
@@ -331,9 +332,23 @@ export function Editor() {
           <div className="viewport-brand">
             WHITESTAGE <span>M6</span>
           </div>
+          <button
+            className="viewport-fit"
+            title="适应视图 · 恢复默认编辑器视角（不改变输出机位）"
+            onClick={() => engine?.fitView()}
+          >
+            <IconReset size={14} />
+            适应视图
+          </button>
           <div className="viewport-hint">
-            左键点选机位/人偶/道具 · 右键旋转 · 中键平移 · Ctrl+左键平移（无中键可用） · 滚轮缩放 · 方向键微调 · Shift+↑↓ 升降 · F 聚焦
+            左键点选机位/人偶/道具 · Shift 加选 · 选择工具下拖拽框选 · W 移动 · 右键旋转 · 中键 / Ctrl+左键平移 · 滚轮缩放
           </div>
+          {selectedCameraIds.length + selectedObjectIds.length > 1 ? (
+            <div className="selection-badge">
+              <b>已选 {selectedCameraIds.length + selectedObjectIds.length}</b>
+              <span>Shift 加选 · 框选 · W 群组移动</span>
+            </div>
+          ) : null}
           {pickTargetFor ? (
             <div className="pick-banner">
               <span className="pick-banner-dot" />
