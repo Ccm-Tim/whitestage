@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { SceneObject } from '../core/types'
 import { getObjectPreset } from '../core/objects'
+import { SIMPLE_JOINT_IDS } from '../core/pose'
 import { buildWeapon } from './weapons'
 
 function addMesh(
@@ -53,11 +54,39 @@ export function objectVisualSignature(object: SceneObject): string {
     object.skinColor,
     object.shoeColor,
     object.faceDetail ? 'face' : 'plain',
-    JSON.stringify(object.joints ?? null),
-    JSON.stringify(object.bodyOffset ?? null),
-    JSON.stringify(object.bodyRotation ?? null),
+    object.rigProfile,
     JSON.stringify(object.weapon ?? null),
   ].join('|')
+}
+
+/** 播放姿势关键帧时只更新骨骼，不重建整个人偶。 */
+export function applyObjectPose(rootGroup: THREE.Object3D, object: SceneObject) {
+  const root = rootGroup.children[0]
+  if (!root) return
+  root.position.set(
+    object.bodyOffset?.x ?? 0,
+    object.bodyOffset?.y ?? 0,
+    object.bodyOffset?.z ?? 0,
+  )
+  root.rotation.order = 'YXZ'
+  root.rotation.set(
+    THREE.MathUtils.degToRad(object.bodyRotation?.x ?? 0),
+    THREE.MathUtils.degToRad(object.bodyRotation?.y ?? 0),
+    THREE.MathUtils.degToRad(object.bodyRotation?.z ?? 0),
+  )
+  if (object.joints === null) return
+  const simple = object.rigProfile !== 'standard'
+  const r = THREE.MathUtils.degToRad
+  rootGroup.traverse((child) => {
+    const joint = child.userData.joint
+    if (typeof joint !== 'string') return
+    if (simple && !SIMPLE_JOINT_IDS.includes(joint as (typeof SIMPLE_JOINT_IDS)[number])) {
+      child.rotation.set(0, 0, 0)
+      return
+    }
+    const value = object.joints?.[joint] ?? { x: 0, y: 0, z: 0 }
+    child.rotation.set(r(value.x), r(value.y), r(value.z))
+  })
 }
 
 export function disposeObject3D(root: THREE.Object3D) {
@@ -87,6 +116,12 @@ interface MannequinParts {
   rightShoulder: THREE.Group
   leftElbow: THREE.Group
   rightElbow: THREE.Group
+  leftWrist: THREE.Group
+  rightWrist: THREE.Group
+  leftAnkle: THREE.Group
+  rightAnkle: THREE.Group
+  leftToe: THREE.Group
+  rightToe: THREE.Group
   scale: number
 }
 
@@ -203,6 +238,12 @@ function buildMannequin(object: SceneObject): THREE.Group {
     rightShoulder: new THREE.Group(),
     leftElbow: new THREE.Group(),
     rightElbow: new THREE.Group(),
+    leftWrist: new THREE.Group(),
+    rightWrist: new THREE.Group(),
+    leftAnkle: new THREE.Group(),
+    rightAnkle: new THREE.Group(),
+    leftToe: new THREE.Group(),
+    rightToe: new THREE.Group(),
     scale: k,
   }
 
@@ -221,24 +262,37 @@ function buildMannequin(object: SceneObject): THREE.Group {
     knee.position.y = -thigh
     thighGroup.add(knee)
     const shinGroup = limb(knee, 0.058 * k, shin, suit, side < 0 ? 'leftShin' : 'rightShin')
+    const ankle = new THREE.Group()
+    ankle.position.y = -shin
+    shinGroup.add(ankle)
     const foot = addMesh(
-      shinGroup,
+      ankle,
       new THREE.BoxGeometry(0.16 * k, 0.065 * k, 0.27 * k),
       shoe,
-      [0, -shin - 0.018 * k, 0.055 * k],
+      [0, -0.018 * k, 0.055 * k],
     )
     foot.name = side < 0 ? 'leftFoot' : 'rightFoot'
     foot.userData.part = side < 0 ? 'leftFoot' : 'rightFoot'
     const soleMesh = addMesh(
-      shinGroup,
+      ankle,
       new THREE.BoxGeometry(0.165 * k, 0.018 * k, 0.275 * k),
       sole,
-      [0, -shin - 0.05 * k, 0.055 * k],
+      [0, -0.05 * k, 0.055 * k],
     )
     soleMesh.userData.part = side < 0 ? 'leftFoot' : 'rightFoot'
     soleMesh.castShadow = true
     foot.castShadow = true
-    return { hip, knee }
+    const toe = new THREE.Group()
+    toe.position.set(0, -0.045 * k, 0.16 * k)
+    ankle.add(toe)
+    const toeMesh = addMesh(
+      toe,
+      new THREE.BoxGeometry(0.14 * k, 0.05 * k, 0.08 * k),
+      shoe,
+      [0, 0, 0.02 * k],
+    )
+    toeMesh.userData.part = side < 0 ? 'leftFoot' : 'rightFoot'
+    return { hip, knee, ankle, toe }
   }
   const left = buildLeg(-1)
   const right = buildLeg(1)
@@ -246,6 +300,10 @@ function buildMannequin(object: SceneObject): THREE.Group {
   parts.rightHip = right.hip
   parts.leftKnee = left.knee
   parts.rightKnee = right.knee
+  parts.leftAnkle = left.ankle
+  parts.rightAnkle = right.ankle
+  parts.leftToe = left.toe
+  parts.rightToe = right.toe
 
   const buildArm = (side: -1 | 1) => {
     const shoulder = new THREE.Group()
@@ -268,10 +326,12 @@ function buildMannequin(object: SceneObject): THREE.Group {
       suit,
       side < 0 ? 'leftForearm' : 'rightForearm',
     )
+    const wrist = new THREE.Group()
+    wrist.position.y = -lowerArm
+    fore.add(wrist)
     const handGroup = new THREE.Group()
-    handGroup.position.y = -lowerArm
+    wrist.add(handGroup)
     handGroup.userData.hand = side < 0 ? 'left' : 'right'
-    fore.add(handGroup)
     const hand = addMesh(handGroup, new THREE.SphereGeometry(0.058 * k, 14, 10), skin, [
       0,
       0,
@@ -279,7 +339,7 @@ function buildMannequin(object: SceneObject): THREE.Group {
     ])
     hand.name = side < 0 ? 'leftHand' : 'rightHand'
     hand.userData.part = side < 0 ? 'leftHand' : 'rightHand'
-    return { shoulder, elbow, hand: handGroup }
+    return { shoulder, elbow, wrist, hand: handGroup }
   }
   const leftArm = buildArm(-1)
   const rightArm = buildArm(1)
@@ -287,6 +347,8 @@ function buildMannequin(object: SceneObject): THREE.Group {
   parts.rightShoulder = rightArm.shoulder
   parts.leftElbow = leftArm.elbow
   parts.rightElbow = rightArm.elbow
+  parts.leftWrist = leftArm.wrist
+  parts.rightWrist = rightArm.wrist
 
   if (object.weapon) {
     const handGroup = object.weapon.hand === 'left' ? leftArm.hand : rightArm.hand
@@ -307,7 +369,7 @@ function buildMannequin(object: SceneObject): THREE.Group {
 
   if (object.joints && Object.keys(object.joints).length > 0) {
     applyMannequinPose(parts, 'stand')
-    applyJoints(parts, object.joints)
+    applyJoints(parts, object.joints, object.rigProfile === 'standard')
   } else {
     applyMannequinPose(parts, object.pose)
   }
@@ -319,6 +381,12 @@ function buildMannequin(object: SceneObject): THREE.Group {
   parts.rightShoulder.userData.joint = 'rightShoulder'
   parts.leftElbow.userData.joint = 'leftElbow'
   parts.rightElbow.userData.joint = 'rightElbow'
+  parts.leftWrist.userData.joint = 'leftWrist'
+  parts.rightWrist.userData.joint = 'rightWrist'
+  parts.leftAnkle.userData.joint = 'leftAnkle'
+  parts.rightAnkle.userData.joint = 'rightAnkle'
+  parts.leftToe.userData.joint = 'leftToe'
+  parts.rightToe.userData.joint = 'rightToe'
   parts.leftHip.userData.joint = 'leftHip'
   parts.rightHip.userData.joint = 'rightHip'
   parts.leftKnee.userData.joint = 'leftKnee'
@@ -449,7 +517,11 @@ function applyMannequinPose(parts: MannequinParts, pose: string) {
   }
 }
 
-function applyJoints(parts: MannequinParts, joints: Record<string, { x: number; y: number; z: number }>) {
+function applyJoints(
+  parts: MannequinParts,
+  joints: Record<string, { x: number; y: number; z: number }>,
+  standard: boolean,
+) {
   const r = THREE.MathUtils.degToRad
   const set = (object: THREE.Object3D, id: string) => {
     const value = joints[id] ?? { x: 0, y: 0, z: 0 }
@@ -467,6 +539,20 @@ function applyJoints(parts: MannequinParts, joints: Record<string, { x: number; 
   set(parts.leftKnee, 'leftKnee')
   set(parts.rightHip, 'rightHip')
   set(parts.rightKnee, 'rightKnee')
+  set(parts.leftWrist, 'leftWrist')
+  set(parts.rightWrist, 'rightWrist')
+  set(parts.leftAnkle, 'leftAnkle')
+  set(parts.rightAnkle, 'rightAnkle')
+  set(parts.leftToe, 'leftToe')
+  set(parts.rightToe, 'rightToe')
+  if (!standard) {
+    parts.leftWrist.rotation.set(0, 0, 0)
+    parts.rightWrist.rotation.set(0, 0, 0)
+    parts.leftAnkle.rotation.set(0, 0, 0)
+    parts.rightAnkle.rotation.set(0, 0, 0)
+    parts.leftToe.rotation.set(0, 0, 0)
+    parts.rightToe.rotation.set(0, 0, 0)
+  }
 }
 
 // ---- 道具 ----
