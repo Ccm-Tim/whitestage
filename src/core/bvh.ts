@@ -1,3 +1,4 @@
+import { Euler, Quaternion } from 'three'
 import type { PoseKeyframe, Vec3 } from './types'
 
 interface BvhJoint {
@@ -63,6 +64,92 @@ const JOINT_MAP: Record<string, string> = {
 }
 
 const EMPTY = (): Vec3 => ({ x: 0, y: 0, z: 0 })
+
+const TARGET_PARENT: Record<string, string | null> = {
+  body: null,
+  spine: 'body',
+  neck: 'spine',
+  head: 'neck',
+  leftShoulder: 'spine',
+  leftElbow: 'leftShoulder',
+  leftWrist: 'leftElbow',
+  leftToe: 'leftAnkle',
+  rightShoulder: 'spine',
+  rightElbow: 'rightShoulder',
+  rightWrist: 'rightElbow',
+  leftHip: 'body',
+  leftKnee: 'leftHip',
+  leftAnkle: 'leftKnee',
+  rightHip: 'body',
+  rightKnee: 'rightHip',
+  rightAnkle: 'rightKnee',
+  rightToe: 'rightAnkle',
+}
+const TARGET_ORDER = [
+  'body',
+  'spine',
+  'neck',
+  'head',
+  'leftShoulder',
+  'leftElbow',
+  'leftWrist',
+  'rightShoulder',
+  'rightElbow',
+  'rightWrist',
+  'leftHip',
+  'leftKnee',
+  'leftAnkle',
+  'leftToe',
+  'rightHip',
+  'rightKnee',
+  'rightAnkle',
+  'rightToe',
+]
+
+function rotationOrder(channels: string[]): 'XYZ' | 'XZY' | 'YXZ' | 'YZX' | 'ZXY' | 'ZYX' {
+  const order = channels
+    .filter((channel) => channel.endsWith('rotation'))
+    .map((channel) => channel[0])
+    .join('')
+  return (order.length === 3 ? order : 'ZXY') as 'XYZ' | 'XZY' | 'YXZ' | 'YZX' | 'ZXY' | 'ZYX'
+}
+
+function sourceQuat(values: number[], channels: string[]): Quaternion {
+  const euler = new Euler(0, 0, 0, rotationOrder(channels))
+  let x = 0
+  let y = 0
+  let z = 0
+  for (let c = 0; c < channels.length; c += 1) {
+    const value = values[c] ?? 0
+    if (channels[c] === 'Xrotation') x = value
+    else if (channels[c] === 'Yrotation') y = value
+    else if (channels[c] === 'Zrotation') z = value
+  }
+  euler.set(x, y, z, rotationOrder(channels))
+  return new Quaternion().setFromEuler(euler)
+}
+
+function sourceWorld(locals: Quaternion[], joints: BvhJoint[]): Quaternion[] {
+  const world: Quaternion[] = new Array(joints.length)
+  for (let j = 0; j < joints.length; j += 1) {
+    const parent = joints[j].parent
+    world[j] = parent >= 0 ? world[parent].clone().multiply(locals[j]) : locals[j].clone()
+  }
+  return world
+}
+
+function toEuler(q: Quaternion): Vec3 {
+  const euler = new Euler().setFromQuaternion(q, 'XYZ')
+  return {
+    x: (euler.x * 180) / Math.PI,
+    y: (euler.y * 180) / Math.PI,
+    z: (euler.z * 180) / Math.PI,
+  }
+}
+
+function sourceQuatToEuler(q: Quaternion): Vec3 {
+  return toEuler(q)
+}
 
 function num(value: string | undefined): number {
   const parsed = Number(value)
@@ -131,8 +218,15 @@ export function parseBvh(text: string, fallbackName = '导入动作'): BvhMotion
 
   const keys: PoseKeyframe[] = []
   const mappedSet = new Set<string>()
+  const isCmu = joints.some((joint) => ['hip', 'lShldr', 'lThigh', 'rThigh'].includes(joint.name))
+  const samples: {
+    frame: number
+    locals: Quaternion[]
+    position: Vec3
+  }[] = []
   let index = 0
   const step = Math.max(1, Math.ceil(frameCount / 600))
+  const rootRest = EMPTY()
   for (let frame = 0; frame < frameCount; frame += 1) {
     const values = new Map<number, number[]>()
     for (let j = 0; j < joints.length; j += 1) {
@@ -141,46 +235,93 @@ export function parseBvh(text: string, fallbackName = '导入动作'): BvhMotion
       index += count
     }
     if (frame % step !== 0 && frame !== frameCount - 1) continue
-
-    const jointsOut: Record<string, Vec3> = {}
-    let bodyOffset: Vec3 | null = null
-    let bodyRotation: Vec3 | null = null
-    for (let j = 0; j < joints.length; j += 1) {
-      const source = joints[j]
-      const target = JOINT_MAP[source.name]
-      if (!target) continue
-      const valuesForJoint = values.get(j) ?? []
-      const euler = EMPTY()
-      for (let c = 0; c < source.channels.length; c += 1) {
-        const channel = source.channels[c]
-        const value = valuesForJoint[c] ?? 0
-        if (channel === 'Xrotation') euler.x = value
-        else if (channel === 'Yrotation') euler.y = value
-        else if (channel === 'Zrotation') euler.z = value
-      }
-      if (target === 'body') {
-        bodyRotation = { ...euler }
-        const x = source.channels.indexOf('Xposition')
-        const y = source.channels.indexOf('Yposition')
-        const z = source.channels.indexOf('Zposition')
-        if (x >= 0 || y >= 0 || z >= 0) {
-          const px = x >= 0 ? valuesForJoint[x] : 0
-          const py = y >= 0 ? valuesForJoint[y] : 0
-          const pz = z >= 0 ? valuesForJoint[z] : 0
-          const scale = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz)) > 5 ? 0.01 : 1
-          bodyOffset = { x: px * scale, y: py * scale, z: pz * scale }
-        }
-      } else {
-        jointsOut[target] = euler
-        mappedSet.add(target)
-      }
+    const locals = joints.map((joint, j) => sourceQuat(values.get(j) ?? [], joint.channels))
+    let position: Vec3 = EMPTY()
+    const rootIndex = joints.findIndex((joint) => JOINT_MAP[joint.name] === 'body')
+    if (rootIndex >= 0) {
+      const channels = joints[rootIndex].channels
+      const valuesForJoint = values.get(rootIndex) ?? []
+      const x = channels.indexOf('Xposition')
+      const y = channels.indexOf('Yposition')
+      const z = channels.indexOf('Zposition')
+      const px = x >= 0 ? valuesForJoint[x] ?? 0 : 0
+      const py = y >= 0 ? valuesForJoint[y] ?? 0 : 0
+      const pz = z >= 0 ? valuesForJoint[z] ?? 0 : 0
+      const scale = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz)) > 5 ? 0.01 : 1
+      position = { x: px * scale, y: py * scale, z: pz * scale }
     }
-    keys.push({
-      frame: keys.length * step,
-      joints: jointsOut,
-      bodyOffset: bodyOffset ?? EMPTY(),
-      bodyRotation: bodyRotation ?? EMPTY(),
-    })
+    samples.push({ frame, locals, position })
+  }
+  if (samples.length > 0) Object.assign(rootRest, samples[0].position)
+
+  if (isCmu && samples.length > 0) {
+    // CMU / Max Biped：源骨骼的局部轴和 WhiteStage 完全不同。
+    // 用“世界旋转 × 静止姿态逆”求相对旋转，再转成目标局部旋转。
+    const restWorld = sourceWorld(samples[0].locals, joints)
+    const sourceForTarget = new Map<string, number>()
+    for (let j = 0; j < joints.length; j += 1) {
+      const target = JOINT_MAP[joints[j].name]
+      if (target) sourceForTarget.set(target, j)
+    }
+    for (const sample of samples) {
+      const world = sourceWorld(sample.locals, joints)
+      const targetWorld = new Map<string, Quaternion>()
+      const jointsOut: Record<string, Vec3> = {}
+      let bodyRotation: Vec3 = EMPTY()
+      for (const target of TARGET_ORDER) {
+        const sourceIndex = sourceForTarget.get(target)
+        if (sourceIndex === undefined) continue
+        const delta = world[sourceIndex].clone().multiply(restWorld[sourceIndex].clone().invert())
+        targetWorld.set(target, delta)
+        const parent = TARGET_PARENT[target]
+        const parentWorld = parent ? targetWorld.get(parent) ?? new Quaternion() : new Quaternion()
+        const local = parentWorld.clone().invert().multiply(delta)
+        if (target === 'body') {
+          // CMU 的 hip 常带坐标系翻转，先把根旋转留空；角色朝向由对象自身控制。
+          bodyRotation = EMPTY()
+        } else {
+          jointsOut[target] = toEuler(local)
+          mappedSet.add(target)
+        }
+      }
+      keys.push({
+        frame: sample.frame,
+        joints: jointsOut,
+        bodyOffset: {
+          x: sample.position.x - rootRest.x,
+          y: sample.position.y - rootRest.y,
+          z: sample.position.z - rootRest.z,
+        },
+        bodyRotation,
+      })
+    }
+  } else {
+    for (const sample of samples) {
+      const jointsOut: Record<string, Vec3> = {}
+      let bodyRotation: Vec3 = EMPTY()
+      for (let j = 0; j < joints.length; j += 1) {
+        const source = joints[j]
+        const target = JOINT_MAP[source.name]
+        if (!target) continue
+        const euler = sourceQuatToEuler(sample.locals[j])
+        if (target === 'body') {
+          bodyRotation = euler
+        } else {
+          jointsOut[target] = euler
+          mappedSet.add(target)
+        }
+      }
+      keys.push({
+        frame: sample.frame,
+        joints: jointsOut,
+        bodyOffset: {
+          x: sample.position.x - rootRest.x,
+          y: sample.position.y - rootRest.y,
+          z: sample.position.z - rootRest.z,
+        },
+        bodyRotation,
+      })
+    }
   }
 
   if (keys.length === 0 || mappedSet.size === 0) {
