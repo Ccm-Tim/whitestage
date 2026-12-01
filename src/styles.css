@@ -802,7 +802,7 @@ button {
 .editor {
   height: 100%;
   display: grid;
-  grid-template-rows: 52px minmax(0, 1fr) 46px;
+  grid-template-rows: 52px minmax(0, 1fr) 34px 46px;
   background: var(--bg);
 }
 .editor-body {
@@ -2564,6 +2564,149 @@ button {
   background: var(--panel);
   border-top: 1px solid var(--border);
   min-width: 0;
+}
+.camera-timeline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 12px;
+  background: linear-gradient(180deg, #151b23, #11161c);
+  border-top: 1px solid var(--border);
+}
+.cam-tl-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.cam-tl-kicker {
+  color: #ffbd73;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.cam-tl-head .select {
+  max-width: 112px;
+  height: 21px;
+  font-size: 10px;
+}
+.cam-tl-tc {
+  color: var(--muted-2);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cam-tl-focal {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted-2);
+  font-size: 9px;
+}
+.cam-tl-focal input {
+  width: 42px;
+  height: 19px;
+  padding: 0 3px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #0f141a;
+  color: #d5dfec;
+  font: inherit;
+  font-size: 9.5px;
+}
+.cam-tl-track {
+  position: relative;
+  flex: 1;
+  height: 24px;
+  min-width: 80px;
+  cursor: crosshair;
+}
+.cam-tl-rail {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 11px;
+  height: 2px;
+  border-radius: 1px;
+  background: #2b3746;
+}
+.cam-shot {
+  position: absolute;
+  top: 8px;
+  height: 15px;
+  min-width: 16px;
+  overflow: hidden;
+  padding: 1px 5px;
+  border: 1px solid rgba(120, 155, 200, 0.35);
+  border-radius: 3px;
+  background: #1b2735;
+  color: #9db4cf;
+  font-size: 8.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 2;
+}
+.cam-shot span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cam-shot.active {
+  border-color: rgba(255, 184, 99, 0.78);
+  background: #342717;
+  color: #ffd29d;
+}
+.cam-key {
+  position: absolute;
+  top: 1px;
+  z-index: 4;
+  width: 11px;
+  height: 11px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: translate(-50%, 0);
+  border: 1px solid rgba(255, 184, 99, 0.7);
+  border-radius: 2px;
+  background: #2a2116;
+  color: #ffbd73;
+  cursor: pointer;
+}
+.cam-key.active,
+.cam-key:hover {
+  border-color: #ffd08a;
+  background: #4a321a;
+  color: #ffe0b6;
+}
+.cam-tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+  background: #64b5ff;
+  box-shadow: 0 0 5px rgba(100, 181, 255, 0.65);
+  pointer-events: none;
+  z-index: 5;
+}
+.cam-tl-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.cam-tl-count {
+  color: var(--muted-2);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .cam-tl-count {
+    display: none;
+  }
+  .cam-tl-head .select {
+    max-width: 88px;
+  }
 }
 .transport {
   display: flex;
