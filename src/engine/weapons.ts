@@ -106,6 +106,48 @@ export function buildWeapon(weapon: WeaponConfig): THREE.Group {
       [Math.PI / 2, 0, 0],
     )
     mesh(group, new THREE.BoxGeometry(0.045, 0.025, 0.04), accent, [0, 0.08, -0.02])
+  } else if (weapon.type === 'broadsword') {
+    mesh(
+      group,
+      new THREE.CylinderGeometry(0.024, 0.028, 0.2, 12),
+      grip,
+      [0, 0, -0.04],
+      [Math.PI / 2, 0, 0],
+    )
+    mesh(group, new THREE.SphereGeometry(0.04, 12, 10), dark, [0, 0, -0.16])
+    mesh(group, new THREE.BoxGeometry(0.28, 0.045, 0.045), accent, [0, 0, 0.08])
+    mesh(group, new THREE.BoxGeometry(0.07, 0.016, 0.9), steel, [0, 0, 0.52])
+    mesh(
+      group,
+      new THREE.ConeGeometry(0.045, 0.16, 4),
+      steel,
+      [0, 0, 1.02],
+      [Math.PI / 2, 0, Math.PI / 4],
+    )
+    mesh(group, new THREE.BoxGeometry(0.025, 0.06, 0.18), dark, [0.045, 0, 0.98])
+  } else if (weapon.type === 'spear') {
+    mesh(
+      group,
+      new THREE.CylinderGeometry(0.02, 0.022, 2.2, 14),
+      grip,
+      [0, 0, 0.5],
+      [Math.PI / 2, 0, 0],
+    )
+    mesh(group, new THREE.CylinderGeometry(0.03, 0.03, 0.08, 14), accent, [0, 0, 1.6])
+    mesh(
+      group,
+      new THREE.ConeGeometry(0.045, 0.28, 4),
+      steel,
+      [0, 0, 1.78],
+      [Math.PI / 2, 0, Math.PI / 4],
+    )
+    mesh(
+      group,
+      new THREE.ConeGeometry(0.06, 0.16, 8),
+      new THREE.MeshStandardMaterial({ color: 0xa33d35, roughness: 0.8 }),
+      [0, 0, 1.55],
+      [Math.PI / 2, 0, 0],
+    )
   } else {
     mesh(group, new THREE.BoxGeometry(0.07, 0.1, 0.46), dark, [0, 0, 0.16])
     mesh(group, new THREE.BoxGeometry(0.06, 0.13, 0.32), grip, [0, -0.02, -0.28], [0.1, 0, 0])
