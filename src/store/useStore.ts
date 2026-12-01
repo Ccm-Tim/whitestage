@@ -20,9 +20,12 @@ import type {
 } from '../core/types'
 import { ASPECTS } from '../core/constants'
 import {
+  addCameraKeyframe as addCameraKeyframeToProject,
   addPoseKeyframe as addPoseKeyframeToProject,
   applyAnimationAt,
+  clearCameraTracks,
   clearPoseTracks,
+  removeCameraKeyframe as removeCameraKeyframeFromProject,
   removePoseKeyframe as removePoseKeyframeFromProject,
 } from '../core/animation'
 import {
@@ -192,6 +195,9 @@ interface AppState {
   addPoseKeyframe: (objectId?: string, frame?: number) => void
   removePoseKeyframe: (objectId?: string, frame?: number) => void
   clearPoseKeyframes: () => void
+  addCameraKeyframe: (cameraId?: string, frame?: number) => void
+  removeCameraKeyframe: (cameraId?: string, frame?: number) => void
+  clearCameraKeyframes: () => void
   setDurationFrames: (frames: number) => void
   setAutoKey: (value: boolean) => void
   checkpoint: (key?: string) => void
@@ -1761,6 +1767,51 @@ export const useStore = create<AppState>()(
         s.dirty = true
       })
       get().toast('已清空姿势关键帧', 'success')
+    },
+
+    addCameraKeyframe: (cameraId, frame) => {
+      const targetCameraId = cameraId ?? get().selectedCameraId
+      if (!targetCameraId) {
+        get().toast('先选中一个机位', 'info')
+        return
+      }
+      get().checkpoint('camera-keyframe')
+      let recorded = false
+      set((s) => {
+        if (!s.project) return
+        const key = addCameraKeyframeToProject(
+          s.project,
+          targetCameraId,
+          frame ?? s.playheadFrame,
+        )
+        recorded = !!key
+        s.dirty = true
+      })
+      get().toast(recorded ? '已记录镜头关键帧' : '记录镜头关键帧失败', recorded ? 'success' : 'error')
+    },
+
+    removeCameraKeyframe: (cameraId, frame) => {
+      const targetCameraId = cameraId ?? get().selectedCameraId
+      if (!targetCameraId) return
+      get().checkpoint('camera-keyframe')
+      set((s) => {
+        if (!s.project) return
+        removeCameraKeyframeFromProject(s.project, targetCameraId, frame ?? s.playheadFrame)
+        s.dirty = true
+        applyTimelineAt(s.project, s.playheadFrame)
+      })
+      get().toast('已删除镜头关键帧', 'success')
+    },
+
+    clearCameraKeyframes: () => {
+      get().checkpoint('camera-keyframe-clear')
+      set((s) => {
+        if (!s.project) return
+        clearCameraTracks(s.project)
+        s.dirty = true
+        applyTimelineAt(s.project, s.playheadFrame)
+      })
+      get().toast('已清空镜头关键帧', 'success')
     },
 
     setDurationFrames: (frames) => {
