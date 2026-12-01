@@ -8,6 +8,7 @@ import {
   JOINT_LABELS,
   QUICK_POSES,
   type JointId,
+  jointIdsForProfile,
   mirrorJoints,
   normalizeJoints,
 } from '../core/pose'
@@ -283,7 +284,9 @@ export function CharacterEditor({ object, onClose }: Props) {
       toneMapped: false,
     })
     handlesRef.current = []
+    const allowedJoints = new Set(jointIdsForProfile(object.rigProfile))
     for (const [id, group] of groups) {
+      if (!allowedJoints.has(id as (typeof JOINT_IDS)[number])) continue
       const handle = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), handleMaterial)
       handle.userData.joint = id
       handle.renderOrder = 20
@@ -642,7 +645,7 @@ export function CharacterEditor({ object, onClose }: Props) {
 
               <div className="char-section-title">关节</div>
               <div className="char-joints">
-                {JOINT_IDS.map((id) => (
+                {jointIdsForProfile(object.rigProfile).map((id) => (
                   <button
                     key={id}
                     className={`chip ${activeJoint === id ? 'active' : ''}`}
