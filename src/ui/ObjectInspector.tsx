@@ -458,6 +458,14 @@ export function ObjectInspector() {
               checked={selected.allowUnderground}
               onChange={() => patch({ allowUnderground: !selected.allowUnderground })}
             />
+            {selected.kind === 'mannequin' ? (
+              <Toggle
+                label="脚底锁定"
+                hint="播放动作时把落地脚锁在世界坐标，减少前冲滑步；抬脚时自动解除"
+                checked={selected.footLock === true}
+                onChange={() => patch({ footLock: !selected.footLock })}
+              />
+            ) : null}
             <div className="btn-row">
               <button
                 className="btn btn-ghost sm"
