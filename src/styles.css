@@ -2771,6 +2771,30 @@ button {
   color: var(--accent);
   background: var(--accent-soft);
 }
+.tl-pose {
+  position: absolute;
+  top: 28%;
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid rgba(120, 225, 170, 0.75);
+  border-radius: 2px;
+  background: #143328;
+  cursor: pointer;
+}
+.tl-pose.active,
+.tl-pose:hover {
+  border-color: #a4ffd0;
+  background: #2d6b4c;
+  box-shadow: 0 0 8px rgba(110, 240, 175, 0.45);
+}
+.tl-pose-count {
+  color: #8fe3b0;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
 .tl-kf.selected {
   border-color: #ffb45e;
   color: #ffe0b6;
