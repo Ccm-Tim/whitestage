@@ -20,6 +20,12 @@ import type {
 } from '../core/types'
 import { ASPECTS } from '../core/constants'
 import {
+  addPoseKeyframe as addPoseKeyframeToProject,
+  applyAnimationAt,
+  clearPoseTracks,
+  removePoseKeyframe as removePoseKeyframeFromProject,
+} from '../core/animation'
+import {
   backgroundAssetIds,
   createCamera,
   createDemoProject,
@@ -183,6 +189,9 @@ interface AppState {
   removeKeyframe: (frame?: number) => void
   removeKeyframes: (frames: number[]) => void
   clearKeyframes: () => void
+  addPoseKeyframe: (objectId?: string, frame?: number) => void
+  removePoseKeyframe: (objectId?: string, frame?: number) => void
+  clearPoseKeyframes: () => void
   setDurationFrames: (frames: number) => void
   setAutoKey: (value: boolean) => void
   checkpoint: (key?: string) => void
@@ -238,6 +247,7 @@ function writeKeyframe(project: Project, frame: number): number {
 function applyTimelineAt(project: Project, frame: number): void {
   const snapshot = sampleTimeline(project.timeline.keyframes, timelineFrame(project, frame))
   if (snapshot) applyTimelineSnapshot(project, snapshot)
+  applyAnimationAt(project, timelineFrame(project, frame))
 }
 
 /** 单画面预览跟随节目切镜；分屏布局保留每格自己的机位。 */
@@ -1711,6 +1721,46 @@ export const useStore = create<AppState>()(
         s.dirty = true
       })
       get().toast('已清空时间线关键帧', 'success')
+    },
+
+    addPoseKeyframe: (objectId, frame) => {
+      const targetObjectId = objectId ?? get().selectedObjectId
+      if (!targetObjectId) {
+        get().toast('先选中一个人偶', 'info')
+        return
+      }
+      get().checkpoint('pose-keyframe')
+      let recorded = false
+      set((s) => {
+        if (!s.project) return
+        const pose = addPoseKeyframeToProject(s.project, targetObjectId, frame ?? s.playheadFrame)
+        recorded = !!pose
+        s.dirty = true
+      })
+      get().toast(recorded ? '已记录姿势关键帧' : '只有人偶可以记录姿势关键帧', recorded ? 'success' : 'info')
+    },
+
+    removePoseKeyframe: (objectId, frame) => {
+      const targetObjectId = objectId ?? get().selectedObjectId
+      if (!targetObjectId) return
+      get().checkpoint('pose-keyframe')
+      set((s) => {
+        if (!s.project) return
+        removePoseKeyframeFromProject(s.project, targetObjectId, frame ?? s.playheadFrame)
+        s.dirty = true
+        applyTimelineAt(s.project, s.playheadFrame)
+      })
+      get().toast('已删除姿势关键帧', 'success')
+    },
+
+    clearPoseKeyframes: () => {
+      get().checkpoint('pose-keyframe-clear')
+      set((s) => {
+        if (!s.project) return
+        clearPoseTracks(s.project)
+        s.dirty = true
+      })
+      get().toast('已清空姿势关键帧', 'success')
     },
 
     setDurationFrames: (frames) => {
