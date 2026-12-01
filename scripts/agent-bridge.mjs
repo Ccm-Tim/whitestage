@@ -11,11 +11,15 @@
  */
 import http from 'node:http'
 import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.AGENT_PORT || 8787)
 const TOKEN = process.env.AGENT_TOKEN || 'whitestage-local'
 const RPC_TIMEOUT = 30_000
+const RENDER_TIMEOUT = 10 * 60_000
+const ARTIFACT_DIR = path.resolve(process.env.AGENT_ARTIFACT_DIR || 'artifacts')
 
 /** @type {{id:string,method:string,params:Record<string,unknown>}[]} */
 const queue = []
@@ -66,6 +70,29 @@ function readJson(req) {
   })
 }
 
+function readBinary(req, limit = 1024 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > limit) {
+        reject(new Error('artifact too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
+}
+
+function safeArtifactName(raw) {
+  const name = path.basename(String(raw || 'render.bin')).replace(/[\\/:*?"<>|]+/g, '_')
+  return name.slice(0, 160) || 'render.bin'
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${HOST}:${PORT}`)
 
@@ -89,6 +116,27 @@ const server = http.createServer(async (req, res) => {
 
   if (!allowed(req, url)) {
     send(res, 401, { ok: false, error: 'invalid token' })
+    return
+  }
+
+  if (req.method === 'POST' && url.pathname === '/artifact') {
+    try {
+      const body = await readBinary(req)
+      if (body.length === 0) throw new Error('empty artifact')
+      await fs.mkdir(ARTIFACT_DIR, { recursive: true })
+      const filename = safeArtifactName(url.searchParams.get('name'))
+      const target = path.join(ARTIFACT_DIR, filename)
+      await fs.writeFile(target, body)
+      lastPoll = Date.now()
+      send(res, 200, {
+        ok: true,
+        filename,
+        path: target,
+        size: body.length,
+      })
+    } catch (err) {
+      send(res, 400, { ok: false, error: String(err?.message || err) })
+    }
     return
   }
 
@@ -144,11 +192,12 @@ const server = http.createServer(async (req, res) => {
     }
     const id = randomUUID()
     const params = body.params && typeof body.params === 'object' ? body.params : {}
+    const timeoutMs = method.startsWith('render.') ? RENDER_TIMEOUT : RPC_TIMEOUT
     const result = new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id)
         reject(new Error('agent command timeout'))
-      }, RPC_TIMEOUT)
+      }, timeoutMs)
       pending.set(id, { resolve, reject, timer })
     })
     queue.push({ id, method, params })
