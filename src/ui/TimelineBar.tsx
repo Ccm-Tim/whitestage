@@ -28,6 +28,7 @@ function nearestTimelineFrame(frames: number[], frame: number, threshold = SNAP_
 export function TimelineBar() {
   const project = useStore((s) => s.project)
   const playhead = useStore((s) => s.playheadFrame)
+  const selectedObjectId = useStore((s) => s.selectedObjectId)
   const playing = useStore((s) => s.playing)
   const autoKey = useStore((s) => s.autoKey)
   const setPlayhead = useStore((s) => s.setPlayhead)
@@ -53,6 +54,10 @@ export function TimelineBar() {
   const duration = project?.timeline.durationFrames || 240
   const keyframes = project?.timeline.keyframes ?? []
   const cuts = project?.timeline.cameraCuts ?? []
+  const poseTrack = project?.animation.actionTracks.find(
+    (track) => track.objectId === selectedObjectId,
+  )
+  const poseKeys = poseTrack?.keys ?? []
   const cameras = project?.cameras ?? []
   const programCameraId = project ? (activeCameraIdAt(project, playhead) ?? '') : ''
   const currentCut = cameraCutAt(cuts, playhead)
@@ -332,6 +337,20 @@ export function TimelineBar() {
             <IconPin size={11} />
           </button>
         ))}
+        {poseKeys.map((key) => (
+          <button
+            key={`pose-${key.frame}`}
+            className={`tl-pose ${key.frame === playhead ? 'active' : ''}`}
+            style={{ left: frameLeft(key.frame) }}
+            title={`姿势关键帧 ${key.frame} · 点击跳转`}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation()
+              setPlaying(false)
+              setPlayhead(key.frame)
+            }}
+          />
+        ))}
         {keyframes.length === 0 ? (
           <span className="tl-empty">图钉记关键帧 · Ctrl/Shift 多选 · 剪刀切镜</span>
         ) : null}
@@ -416,6 +435,9 @@ export function TimelineBar() {
           清空全部
         </button>
         <span className="tl-count">{keyframes.length} 关键帧 · {cuts.length} 切镜</span>
+        {poseKeys.length > 0 ? (
+          <span className="tl-pose-count">姿势 {poseKeys.length}</span>
+        ) : null}
         <label className="tl-duration" title="时间线长度（帧）">
           长度
           <input
