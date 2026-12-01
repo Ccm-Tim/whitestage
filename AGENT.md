@@ -153,6 +153,8 @@ curl.exe -s http://127.0.0.1:8787/rpc -H "content-type: application/json" -H "x-
 | `action.apply` | 插入动作 `{clipId, objectId?, frame?}` |
 | `editor.focus` | 聚焦选中对象 |
 | `editor.screenshot` | 当前预览截图 |
+| `render.frame` | 渲染单帧 PNG dataURL `{frame?, width?, height?}` |
+| `render.video` | 渲染视频/PNG 序列并写入 `artifacts/` `{format?, width?, height?, from?, to?, fps?, bitrate?, source?}` |
 | `history.undo` / `history.redo` | 撤销 / 重做 |
 | `history.status` | 撤销 / 重做栈状态 |
 | `agent.ping` | 连通性 |
