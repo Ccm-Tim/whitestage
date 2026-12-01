@@ -8,6 +8,7 @@ import {
 } from '../core/objects'
 import { Field, NumField, Section, SliderField, Toggle } from './fields'
 import { BUILTIN_ACTION_CLIPS, ACTION_CLIP_CATEGORIES } from '../core/actions'
+import { parseBvh } from '../core/bvh'
 import { Modal } from './Modal'
 import { CharacterEditor } from './CharacterEditor'
 
@@ -47,6 +48,8 @@ export function ObjectInspector() {
   const addPoseKeyframe = useStore((s) => s.addPoseKeyframe)
   const removePoseKeyframe = useStore((s) => s.removePoseKeyframe)
   const applyActionClip = useStore((s) => s.applyActionClip)
+  const applyImportedMotion = useStore((s) => s.applyImportedMotion)
+  const motionInputRef = useRef<HTMLInputElement>(null)
   const [clipId, setClipId] = useState(BUILTIN_ACTION_CLIPS[0]?.id ?? '')
   const customCharacters = useStore((s) => s.customCharacters)
   const addCustomCharacter = useStore((s) => s.addCustomCharacter)
@@ -338,6 +341,40 @@ export function ObjectInspector() {
                     {BUILTIN_ACTION_CLIPS.find((clip) => clip.id === clipId)?.description ?? ''}
                   </span>
                 </div>
+                <div className="btn-row">
+                  <button
+                    className="btn btn-ghost sm"
+                    onClick={() => motionInputRef.current?.click()}
+                  >
+                    导入动捕 .bvh
+                  </button>
+                  <span className="note">
+                    支持 BVH 局部旋转；导入后覆盖当前人偶的动作轨。
+                  </span>
+                  <input
+                    ref={motionInputRef}
+                    type="file"
+                    accept=".bvh,text/plain"
+                    hidden
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (!file) return
+                      try {
+                        const motion = parseBvh(await file.text(), file.name.replace(/\.bvh$/i, ''))
+                        applyImportedMotion(selected.id, motion)
+                      } catch (error) {
+                        useStore.getState().toast(
+                          error instanceof Error ? error.message : 'BVH 解析失败',
+                          'error',
+                        )
+                      }
+                    }}
+                  />
+                </div>
+                <p className="note">
+                  参考视频可先用 MediaPipe / DWPose / Rokoko 等外部工具转成 BVH，再从这里导入。
+                </p>
               </>
             ) : null}
 
