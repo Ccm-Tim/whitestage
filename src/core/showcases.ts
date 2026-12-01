@@ -411,8 +411,8 @@ export function buildDuelShowcase(): Project {
   red.color = '#b95750'
   red.skinColor = '#c9957c'
   red.shoeColor = '#3a3330'
-  red.position = v(-0.92, 0, 0)
-  red.homePosition = v(-0.92, 0, 0)
+  red.position = v(-0.6, 0, 0)
+  red.homePosition = v(-0.6, 0, 0)
   red.rotation = v(0, 90, 0)
   const blue = createSceneObject('man-adult', [])
   blue.name = '蓝方 · 拳手'
@@ -420,17 +420,19 @@ export function buildDuelShowcase(): Project {
   blue.color = '#4c7ea6'
   blue.skinColor = '#d7b9a2'
   blue.shoeColor = '#303943'
-  blue.position = v(0.92, 0, 0)
-  blue.homePosition = v(0.92, 0, 0)
+  blue.position = v(0.6, 0, 0)
+  blue.homePosition = v(0.6, 0, 0)
   blue.rotation = v(0, -90, 0)
   project.objects = [red, blue]
 
+  // 拳击姿势：肩 X 负值把上臂抬向前方，肘 X 负值把前臂折向身体前方。
+  // 之前的 Z 轴肘弯曲会把手臂折到身体两侧，看起来像 T 字。
   const guard = (): Record<string, Vec3> => ({
     spine: v(6, 0, 0),
-    rightShoulder: v(-48, 0, 18),
-    rightElbow: v(0, 0, 58),
-    leftShoulder: v(-38, 0, -22),
-    leftElbow: v(0, 0, -52),
+    rightShoulder: v(-38, 0, 6),
+    rightElbow: v(-82, 0, 0),
+    leftShoulder: v(-32, 0, -6),
+    leftElbow: v(-78, 0, 0),
     rightHip: v(-14, 0, 0),
     leftHip: v(-4, 0, 0),
     rightKnee: v(26, 0, 0),
@@ -438,39 +440,39 @@ export function buildDuelShowcase(): Project {
   })
   const jab = (): Record<string, Vec3> => ({
     ...guard(),
-    spine: v(10, -8, 0),
-    rightShoulder: v(12, 0, 8),
-    rightElbow: v(0, 0, 8),
-    leftShoulder: v(-55, 0, -28),
-    leftElbow: v(0, 0, -70),
-    rightHip: v(-24, 0, 0),
+    spine: v(8, -8, 0),
+    rightShoulder: v(-95, 0, 4),
+    rightElbow: v(-8, 0, 0),
+    leftShoulder: v(-45, 0, -8),
+    leftElbow: v(-92, 0, 0),
+    rightHip: v(-22, 0, 0),
     rightKnee: v(34, 0, 0),
   })
   const block = (): Record<string, Vec3> => ({
     ...guard(),
     spine: v(-4, 8, 0),
-    rightShoulder: v(-72, 0, 22),
-    rightElbow: v(0, 0, 88),
-    leftShoulder: v(-62, 0, -28),
-    leftElbow: v(0, 0, -82),
+    rightShoulder: v(-52, 0, 8),
+    rightElbow: v(-112, 0, 0),
+    leftShoulder: v(-48, 0, -8),
+    leftElbow: v(-108, 0, 0),
   })
   const hook = (): Record<string, Vec3> => ({
     ...guard(),
     spine: v(8, 18, 0),
-    rightShoulder: v(-38, 0, 50),
-    rightElbow: v(0, 0, 28),
-    leftShoulder: v(-45, 0, -35),
-    leftElbow: v(0, 0, -62),
+    rightShoulder: v(-58, 0, 32),
+    rightElbow: v(-62, 0, 0),
+    leftShoulder: v(-42, 0, -8),
+    leftElbow: v(-95, 0, 0),
     rightHip: v(-22, 0, 0),
     leftHip: v(6, 0, 0),
   })
   const slip = (): Record<string, Vec3> => ({
     ...guard(),
     spine: v(18, -16, 0),
-    rightShoulder: v(-52, 0, 12),
-    rightElbow: v(0, 0, 74),
-    leftShoulder: v(-48, 0, -12),
-    leftElbow: v(0, 0, -68),
+    rightShoulder: v(-42, 0, 6),
+    rightElbow: v(-96, 0, 0),
+    leftShoulder: v(-40, 0, -6),
+    leftElbow: v(-90, 0, 0),
     rightHip: v(-20, 0, 0),
     leftHip: v(8, 0, 0),
   })
@@ -481,15 +483,15 @@ export function buildDuelShowcase(): Project {
     rightKnee: v(18, 0, 0),
     leftHip: v(-12, 0, 0),
     leftKnee: v(30, 0, 0),
-    rightShoulder: v(-70, 0, 30),
-    leftShoulder: v(-30, 0, -35),
+    rightShoulder: v(-52, 0, 10),
+    leftShoulder: v(-40, 0, -10),
   })
   const clinch = (): Record<string, Vec3> => ({
     spine: v(14, 0, 0),
-    rightShoulder: v(-8, 0, 12),
-    rightElbow: v(0, 0, 48),
-    leftShoulder: v(-4, 0, -12),
-    leftElbow: v(0, 0, -48),
+    rightShoulder: v(-35, 0, 8),
+    rightElbow: v(-68, 0, 0),
+    leftShoulder: v(-35, 0, -8),
+    leftElbow: v(-68, 0, 0),
     rightHip: v(-20, 0, 0),
     leftHip: v(12, 0, 0),
     rightKnee: v(32, 0, 0),
@@ -498,29 +500,29 @@ export function buildDuelShowcase(): Project {
   const push = (): Record<string, Vec3> => ({
     ...guard(),
     spine: v(-10, 0, 0),
-    rightShoulder: v(18, 0, 10),
-    rightElbow: v(0, 0, 12),
-    leftShoulder: v(18, 0, -10),
-    leftElbow: v(0, 0, -12),
+    rightShoulder: v(-72, 0, 6),
+    rightElbow: v(-18, 0, 0),
+    leftShoulder: v(-72, 0, -6),
+    leftElbow: v(-18, 0, 0),
   })
 
   const redKeys: PoseKeyframe[] = [
     pose(0, guard(), v(0, -0.03, 0)),
     pose(16, guard(), v(0.02, -0.04, 0), v(0, -5, 0)),
-    pose(20, { ...guard(), rightShoulder: v(-70, 0, 20), rightElbow: v(0, 0, 72) }, v(-0.03, -0.05, 0), v(0, 10, 0)),
+    pose(20, { ...guard(), rightShoulder: v(-55, 0, 10), rightElbow: v(-100, 0, 0) }, v(-0.03, -0.05, 0), v(0, 10, 0)),
     pose(24, jab(), v(0.16, -0.05, 0), v(0, -12, 0)),
     pose(30, jab(), v(0.14, -0.05, 0), v(0, -10, 0)),
     pose(36, guard(), v(0.02, -0.03, 0)),
     pose(44, slip(), v(-0.08, -0.08, 0), v(0, 8, 0)),
     pose(52, guard(), v(0, -0.03, 0)),
-    pose(68, { ...guard(), rightShoulder: v(-55, 0, 35), rightElbow: v(0, 0, 40) }, v(0, -0.04, 0), v(0, 12, 0)),
+    pose(68, { ...guard(), rightShoulder: v(-50, 0, 18), rightElbow: v(-90, 0, 0) }, v(0, -0.04, 0), v(0, 12, 0)),
     pose(76, hook(), v(0.12, -0.05, 0), v(0, -8, 0)),
     pose(84, guard(), v(0, -0.03, 0)),
     pose(96, clinch(), v(0.18, -0.06, 0)),
     pose(112, clinch(), v(0.2, -0.08, 0)),
     pose(128, push(), v(0.02, -0.04, 0)),
     pose(144, guard(), v(0, -0.03, 0)),
-    pose(168, { ...guard(), spine: v(16, -8, 0), rightShoulder: v(8, 0, 12), rightElbow: v(0, 0, 10) }, v(0.14, -0.06, 0)),
+    pose(168, { ...guard(), spine: v(16, -8, 0), rightShoulder: v(-82, 0, 8), rightElbow: v(-28, 0, 0) }, v(0.14, -0.06, 0)),
     pose(176, guard(), v(0, -0.03, 0)),
     pose(196, { ...guard(), rightHip: v(45, 0, 0), rightKnee: v(24, 0, 0) }, v(0.1, -0.05, 0)),
     pose(204, guard(), v(0, -0.03, 0)),
@@ -534,8 +536,8 @@ export function buildDuelShowcase(): Project {
     pose(30, block(), v(-0.07, -0.07, 0), v(0, -8, 0)),
     pose(36, guard(), v(0, -0.04, 0)),
     pose(44, guard(), v(0, -0.04, 0), v(0, 4, 0)),
-    pose(52, { ...guard(), rightShoulder: v(-60, 0, 22), rightElbow: v(0, 0, 66) }, v(0, -0.04, 0), v(0, -8, 0)),
-    pose(60, { ...guard(), rightShoulder: v(-40, 0, 35), rightElbow: v(0, 0, 40) }, v(0.05, -0.04, 0), v(0, -12, 0)),
+    pose(52, { ...guard(), rightShoulder: v(-55, 0, 8), rightElbow: v(-100, 0, 0) }, v(0, -0.04, 0), v(0, -8, 0)),
+    pose(60, { ...guard(), rightShoulder: v(-70, 0, 18), rightElbow: v(-60, 0, 0) }, v(0.05, -0.04, 0), v(0, -12, 0)),
     pose(68, hook(), v(0.12, -0.05, 0), v(0, -8, 0)),
     pose(76, guard(), v(0, -0.04, 0)),
     pose(84, { ...guard(), rightHip: v(22, 0, 0), leftHip: v(-18, 0, 0) }, v(-0.04, -0.04, 0)),
