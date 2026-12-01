@@ -226,6 +226,8 @@ export interface SceneObject {
   scale: Vec3
   /** 是否允许 Y 低于地面（穿地） */
   allowUnderground: boolean
+  /** 播放动作时自动把落地脚锁在世界坐标，减少滑步；抬脚时解除 */
+  footLock?: boolean
   /** 人偶训练服颜色 / 道具主色 */
   color: string
   /** 人偶头、手、脖子的颜色；道具忽略 */
