@@ -160,7 +160,7 @@ export function StartScreen() {
                     <span>{showcase.description}</span>
                   </div>
                   <div className="showcase-foot">
-                    <span>360 帧 · 4 机位 · 长枪</span>
+                    <span>360 帧 · 7 机位 · 12 切镜</span>
                     <b>打开副本 →</b>
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export function StartScreen() {
             </select>
             <span className="setting-hint">工程自动写入本地数据库</span>
           </div>
-          <div className="start-build">WhiteStage · 本地版 v0.3.0 · M6</div>
+          <div className="start-build">WhiteStage · 本地版 v0.3.1 · M6</div>
         </section>
       </main>
 
