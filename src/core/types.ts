@@ -200,6 +200,10 @@ export type WeaponType =
 export interface WeaponConfig {
   type: WeaponType
   hand: 'left' | 'right'
+  /** 长枪/长柄武器：左手自动抓握枪杆支撑点 */
+  twoHanded?: boolean
+  /** 支撑手握点（武器局部 Z，米）；缺省 -0.25 */
+  supportGrip?: number
   /** 相对手部的偏移（米） */
   offset: Vec3
   /** 相对手部的旋转（度） */
