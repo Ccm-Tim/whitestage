@@ -88,6 +88,90 @@ export function applyObjectPose(rootGroup: THREE.Object3D, object: SceneObject) 
     child.rotation.set(r(value.x), r(value.y), r(value.z))
   })
   applyTwoHandGrip(rootGroup)
+  if (object.footLock === true) applyFootLock(rootGroup, true)
+}
+
+/** 脚底锁定：落地脚固定在第一次着地的位置，抬脚后解除；用两骨 IK 吸收根节点前冲。 */
+export function applyFootLock(rootGroup: THREE.Object3D, initialize = false) {
+  rootGroup.updateMatrixWorld(true)
+  const ankles: Record<'left' | 'right', THREE.Object3D | null> = { left: null, right: null }
+  const knees: Record<'left' | 'right', THREE.Object3D | null> = { left: null, right: null }
+  const hips: Record<'left' | 'right', THREE.Object3D | null> = { left: null, right: null }
+  rootGroup.traverse((child) => {
+    const joint = child.userData.joint
+    if (joint === 'leftAnkle') ankles.left = child
+    if (joint === 'rightAnkle') ankles.right = child
+    if (joint === 'leftKnee') knees.left = child
+    if (joint === 'rightKnee') knees.right = child
+    if (joint === 'leftHip') hips.left = child
+    if (joint === 'rightHip') hips.right = child
+  })
+  if (!ankles.left || !ankles.right) return
+  const store = rootGroup.userData.footPlant as
+    | { left?: THREE.Vector3 | null; right?: THREE.Vector3 | null }
+    | undefined
+  const plants = store ?? { left: null, right: null }
+  rootGroup.userData.footPlant = plants
+  for (const side of ['left', 'right'] as const) {
+    const ankle = ankles[side]
+    const knee = knees[side]
+    const hip = hips[side]
+    if (!ankle || !knee || !hip) continue
+    const current = ankle.getWorldPosition(new THREE.Vector3())
+    const currentLocal = rootGroup.worldToLocal(current.clone())
+    const lifted = current.y > 0.22
+    if (initialize && !lifted) {
+      plants[side] = currentLocal.clone()
+      continue
+    }
+    if (lifted) {
+      plants[side] = null
+      continue
+    }
+    if (!plants[side]) plants[side] = currentLocal.clone()
+    const targetWorld = rootGroup.localToWorld(plants[side]!.clone())
+    solveLeg(rootGroup, hip, knee, ankle, targetWorld)
+  }
+}
+
+function solveLeg(
+  rootGroup: THREE.Object3D,
+  hip: THREE.Object3D,
+  knee: THREE.Object3D,
+  ankle: THREE.Object3D,
+  targetWorld: THREE.Vector3,
+) {
+  if (!hip.parent || !knee.parent) return
+  rootGroup.updateMatrixWorld(true)
+  const hipWorld = hip.getWorldPosition(new THREE.Vector3())
+  const oldKneeWorld = knee.getWorldPosition(new THREE.Vector3())
+  const upper = Math.abs(knee.position.y)
+  const lower = Math.abs(ankle.position.y)
+  if (upper < 0.02 || lower < 0.02) return
+  const toTarget = targetWorld.clone().sub(hipWorld)
+  let distance = toTarget.length()
+  if (distance < 0.001) return
+  const dir = toTarget.clone().normalize()
+  distance = Math.min(upper + lower - 0.002, Math.max(Math.abs(upper - lower) + 0.002, distance))
+  const along = (upper * upper - lower * lower + distance * distance) / (2 * distance)
+  const height = Math.sqrt(Math.max(0, upper * upper - along * along))
+  let perp = oldKneeWorld.clone().sub(hipWorld)
+  perp.addScaledVector(dir, -perp.dot(dir))
+  if (perp.lengthSq() < 1e-6) perp = new THREE.Vector3(0, 0, 1).cross(dir)
+  if (perp.lengthSq() < 1e-6) perp = new THREE.Vector3(1, 0, 0)
+  perp.normalize()
+  const kneeWorld = hipWorld.clone().addScaledVector(dir, along).addScaledVector(perp, height)
+  const aim = (parent: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, group: THREE.Object3D) => {
+    const localFrom = parent.worldToLocal(from.clone())
+    const localTo = parent.worldToLocal(to.clone())
+    const direction = localTo.sub(localFrom).normalize()
+    group.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direction)
+  }
+  aim(hip.parent, hipWorld, kneeWorld, hip)
+  rootGroup.updateMatrixWorld(true)
+  const kneeAfter = knee.getWorldPosition(new THREE.Vector3())
+  aim(knee.parent, kneeAfter, targetWorld, knee)
+  rootGroup.updateMatrixWorld(true)
 }
 
 /** 两骨 IK：把左手腕拉到武器支撑握点，避免长枪单手横向穿模。 */
@@ -475,6 +559,7 @@ function buildMannequin(object: SceneObject): THREE.Group {
   rootGroup.add(root)
   rootGroup.userData.objectId = object.id
   applyTwoHandGrip(rootGroup)
+  if (object.footLock === true) applyFootLock(rootGroup, true)
   return rootGroup
 }
 function addFace(
