@@ -187,7 +187,15 @@ export type ObjectCategory = 'mannequin' | 'animal' | 'plant' | 'insect' | 'buil
 /** 简易骨架保留；标准骨架增加手腕/脚踝/脚趾 */
 export type RigProfile = 'simple' | 'standard'
 
-export type WeaponType = 'sword' | 'staff' | 'knife' | 'handblade' | 'pistol' | 'rifle'
+export type WeaponType =
+  | 'sword'
+  | 'staff'
+  | 'knife'
+  | 'handblade'
+  | 'pistol'
+  | 'rifle'
+  | 'broadsword'
+  | 'spear'
 
 export interface WeaponConfig {
   type: WeaponType
@@ -257,6 +265,25 @@ export interface PoseKeyframe {
 
 export interface ActionTrack {
   objectId: string
+  keys: PoseKeyframe[]
+}
+
+export type ActionClipCategory =
+  | 'unarmed'
+  | 'taichi'
+  | 'sword'
+  | 'blade'
+  | 'spear'
+  | 'custom'
+
+/** 可插入动作轨的姿势片段；keys 的 frame 相对片段起点。 */
+export interface ActionClip {
+  id: string
+  name: string
+  category: ActionClipCategory
+  description: string
+  durationFrames: number
+  loop: boolean
   keys: PoseKeyframe[]
 }
 
