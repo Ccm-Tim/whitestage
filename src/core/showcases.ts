@@ -19,6 +19,8 @@ export interface ShowcaseDefinition {
   subtitle: string
   description: string
   durationFrames: number
+  durationLabel: string
+  meta: string
   thumbnail: string
   build: () => Project
 }
@@ -380,7 +382,267 @@ export function buildSpearShowcase(): Project {
   return project
 }
 
+export function buildDuelShowcase(): Project {
+  const project = createProject('双人近身格斗 · 10秒案例', '16:9')
+  project.name = '双人近身格斗 · 10秒案例'
+  project.timeline.durationFrames = 240
+  project.timeline.keyframes = []
+  project.stage.grid = false
+  project.stage.shadows = true
+  project.stage.fog = false
+  project.background = { kind: 'solid', color: '#e8ebee', preset: 'white' }
+  project.output = { ...project.output, width: 1920, height: 1080, fps: 24 }
+
+  const target = v(0, 1.08, 0)
+  const camA = buildCamera('镜头 1 · 双人全景', v(0, 2.0, 6.4), target, 35)
+  const camB = buildCamera('镜头 2 · 红方过肩', v(-2.4, 1.65, 3.1), v(0.5, 1.25, 0), 52)
+  const camC = buildCamera('镜头 3 · 低角度侧拍', v(3.2, 0.65, 2.6), target, 58)
+  const camD = buildCamera('镜头 4 · 蓝方近景', v(2.4, 1.45, 2.7), v(-0.1, 1.2, 0), 78)
+  const camE = buildCamera('镜头 5 · 侧面长焦', v(-4.2, 1.7, 1.8), target, 80)
+  const camF = buildCamera('镜头 6 · 环绕高机位', v(3.2, 3.1, 3.6), target, 50)
+  project.cameras = [camA, camB, camC, camD, camE, camF]
+  project.ui.preview.layout = 'single'
+  project.ui.preview.cameraId = camA.id
+  project.ui.preview.cameraIds = [camA.id]
+
+  const red = createSceneObject('man-adult', [])
+  red.name = '红方 · 拳手'
+  red.rigProfile = 'simple'
+  red.color = '#b95750'
+  red.skinColor = '#c9957c'
+  red.shoeColor = '#3a3330'
+  red.position = v(-0.92, 0, 0)
+  red.homePosition = v(-0.92, 0, 0)
+  red.rotation = v(0, 90, 0)
+  const blue = createSceneObject('man-adult', [])
+  blue.name = '蓝方 · 拳手'
+  blue.rigProfile = 'simple'
+  blue.color = '#4c7ea6'
+  blue.skinColor = '#d7b9a2'
+  blue.shoeColor = '#303943'
+  blue.position = v(0.92, 0, 0)
+  blue.homePosition = v(0.92, 0, 0)
+  blue.rotation = v(0, -90, 0)
+  project.objects = [red, blue]
+
+  const guard = (): Record<string, Vec3> => ({
+    spine: v(6, 0, 0),
+    rightShoulder: v(-48, 0, 18),
+    rightElbow: v(0, 0, 58),
+    leftShoulder: v(-38, 0, -22),
+    leftElbow: v(0, 0, -52),
+    rightHip: v(-14, 0, 0),
+    leftHip: v(-4, 0, 0),
+    rightKnee: v(26, 0, 0),
+    leftKnee: v(14, 0, 0),
+  })
+  const jab = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(10, -8, 0),
+    rightShoulder: v(12, 0, 8),
+    rightElbow: v(0, 0, 8),
+    leftShoulder: v(-55, 0, -28),
+    leftElbow: v(0, 0, -70),
+    rightHip: v(-24, 0, 0),
+    rightKnee: v(34, 0, 0),
+  })
+  const block = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(-4, 8, 0),
+    rightShoulder: v(-72, 0, 22),
+    rightElbow: v(0, 0, 88),
+    leftShoulder: v(-62, 0, -28),
+    leftElbow: v(0, 0, -82),
+  })
+  const hook = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(8, 18, 0),
+    rightShoulder: v(-38, 0, 50),
+    rightElbow: v(0, 0, 28),
+    leftShoulder: v(-45, 0, -35),
+    leftElbow: v(0, 0, -62),
+    rightHip: v(-22, 0, 0),
+    leftHip: v(6, 0, 0),
+  })
+  const slip = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(18, -16, 0),
+    rightShoulder: v(-52, 0, 12),
+    rightElbow: v(0, 0, 74),
+    leftShoulder: v(-48, 0, -12),
+    leftElbow: v(0, 0, -68),
+    rightHip: v(-20, 0, 0),
+    leftHip: v(8, 0, 0),
+  })
+  const kick = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(-12, 6, 0),
+    rightHip: v(58, 0, 0),
+    rightKnee: v(18, 0, 0),
+    leftHip: v(-12, 0, 0),
+    leftKnee: v(30, 0, 0),
+    rightShoulder: v(-70, 0, 30),
+    leftShoulder: v(-30, 0, -35),
+  })
+  const clinch = (): Record<string, Vec3> => ({
+    spine: v(14, 0, 0),
+    rightShoulder: v(-8, 0, 12),
+    rightElbow: v(0, 0, 48),
+    leftShoulder: v(-4, 0, -12),
+    leftElbow: v(0, 0, -48),
+    rightHip: v(-20, 0, 0),
+    leftHip: v(12, 0, 0),
+    rightKnee: v(32, 0, 0),
+    leftKnee: v(16, 0, 0),
+  })
+  const push = (): Record<string, Vec3> => ({
+    ...guard(),
+    spine: v(-10, 0, 0),
+    rightShoulder: v(18, 0, 10),
+    rightElbow: v(0, 0, 12),
+    leftShoulder: v(18, 0, -10),
+    leftElbow: v(0, 0, -12),
+  })
+
+  const redKeys: PoseKeyframe[] = [
+    pose(0, guard(), v(0, -0.03, 0)),
+    pose(16, guard(), v(0.02, -0.04, 0), v(0, -5, 0)),
+    pose(20, { ...guard(), rightShoulder: v(-70, 0, 20), rightElbow: v(0, 0, 72) }, v(-0.03, -0.05, 0), v(0, 10, 0)),
+    pose(24, jab(), v(0.16, -0.05, 0), v(0, -12, 0)),
+    pose(30, jab(), v(0.14, -0.05, 0), v(0, -10, 0)),
+    pose(36, guard(), v(0.02, -0.03, 0)),
+    pose(44, slip(), v(-0.08, -0.08, 0), v(0, 8, 0)),
+    pose(52, guard(), v(0, -0.03, 0)),
+    pose(68, { ...guard(), rightShoulder: v(-55, 0, 35), rightElbow: v(0, 0, 40) }, v(0, -0.04, 0), v(0, 12, 0)),
+    pose(76, hook(), v(0.12, -0.05, 0), v(0, -8, 0)),
+    pose(84, guard(), v(0, -0.03, 0)),
+    pose(96, clinch(), v(0.18, -0.06, 0)),
+    pose(112, clinch(), v(0.2, -0.08, 0)),
+    pose(128, push(), v(0.02, -0.04, 0)),
+    pose(144, guard(), v(0, -0.03, 0)),
+    pose(168, { ...guard(), spine: v(16, -8, 0), rightShoulder: v(8, 0, 12), rightElbow: v(0, 0, 10) }, v(0.14, -0.06, 0)),
+    pose(176, guard(), v(0, -0.03, 0)),
+    pose(196, { ...guard(), rightHip: v(45, 0, 0), rightKnee: v(24, 0, 0) }, v(0.1, -0.05, 0)),
+    pose(204, guard(), v(0, -0.03, 0)),
+    pose(240, guard(), v(0, -0.03, 0)),
+  ]
+  const blueKeys: PoseKeyframe[] = [
+    pose(0, guard(), v(0, -0.03, 0)),
+    pose(16, guard(), v(0, -0.04, 0), v(0, 5, 0)),
+    pose(20, block(), v(-0.04, -0.05, 0), v(0, -6, 0)),
+    pose(24, block(), v(-0.07, -0.07, 0), v(0, -10, 0)),
+    pose(30, block(), v(-0.07, -0.07, 0), v(0, -8, 0)),
+    pose(36, guard(), v(0, -0.04, 0)),
+    pose(44, guard(), v(0, -0.04, 0), v(0, 4, 0)),
+    pose(52, { ...guard(), rightShoulder: v(-60, 0, 22), rightElbow: v(0, 0, 66) }, v(0, -0.04, 0), v(0, -8, 0)),
+    pose(60, { ...guard(), rightShoulder: v(-40, 0, 35), rightElbow: v(0, 0, 40) }, v(0.05, -0.04, 0), v(0, -12, 0)),
+    pose(68, hook(), v(0.12, -0.05, 0), v(0, -8, 0)),
+    pose(76, guard(), v(0, -0.04, 0)),
+    pose(84, { ...guard(), rightHip: v(22, 0, 0), leftHip: v(-18, 0, 0) }, v(-0.04, -0.04, 0)),
+    pose(92, kick(), v(-0.12, -0.03, 0), v(0, 8, 0)),
+    pose(100, guard(), v(0, -0.04, 0)),
+    pose(120, clinch(), v(-0.16, -0.07, 0)),
+    pose(136, push(), v(-0.04, -0.04, 0)),
+    pose(152, block(), v(-0.06, -0.06, 0)),
+    pose(176, slip(), v(-0.08, -0.07, 0), v(0, 10, 0)),
+    pose(188, guard(), v(0, -0.04, 0)),
+    pose(204, block(), v(-0.05, -0.06, 0)),
+    pose(240, guard(), v(0, -0.04, 0)),
+  ]
+
+  project.animation = {
+    version: 1,
+    actionTracks: [
+      { objectId: red.id, keys: redKeys },
+      { objectId: blue.id, keys: blueKeys },
+    ],
+    cameraTracks: [
+      {
+        cameraId: camA.id,
+        keys: [
+          cameraKey(0, camA, v(0, 2.0, 6.4), target, 35),
+          cameraKey(36, camA, v(0.2, 1.95, 6.1), target, 36),
+          cameraKey(96, camA, v(-0.1, 1.9, 5.9), target, 38),
+          cameraKey(144, camA, v(0.2, 1.95, 6.2), target, 36),
+          cameraKey(224, camA, v(0, 2.0, 6.5), target, 35),
+        ],
+      },
+      {
+        cameraId: camB.id,
+        keys: [
+          cameraKey(20, camB, v(-2.4, 1.65, 3.1), v(0.5, 1.25, 0), 52),
+          cameraKey(36, camB, v(-2.1, 1.55, 3.4), v(0.5, 1.25, 0), 58),
+          cameraKey(44, camB, v(-1.9, 1.5, 3.5), v(0.5, 1.2, 0), 64),
+          cameraKey(144, camB, v(-2.2, 1.6, 3.2), v(0.4, 1.2, 0), 58),
+          cameraKey(168, camB, v(-2.0, 1.55, 3.0), v(0.4, 1.2, 0), 66),
+        ],
+      },
+      {
+        cameraId: camC.id,
+        keys: [
+          cameraKey(44, camC, v(3.2, 0.65, 2.6), target, 58),
+          cameraKey(68, camC, v(2.6, 0.7, 2.2), target, 64),
+          cameraKey(84, camC, v(2.2, 0.75, 2.0), target, 70),
+          cameraKey(184, camC, v(2.4, 0.7, 2.1), target, 64),
+          cameraKey(204, camC, v(2.0, 0.8, 1.9), target, 72),
+        ],
+      },
+      {
+        cameraId: camD.id,
+        keys: [
+          cameraKey(60, camD, v(2.4, 1.45, 2.7), v(-0.1, 1.2, 0), 78),
+          cameraKey(76, camD, v(2.1, 1.4, 2.4), v(-0.1, 1.2, 0), 88),
+          cameraKey(92, camD, v(1.9, 1.35, 2.2), v(-0.1, 1.2, 0), 96),
+          cameraKey(204, camD, v(2.0, 1.4, 2.3), v(-0.1, 1.2, 0), 82),
+        ],
+      },
+      {
+        cameraId: camE.id,
+        keys: [
+          cameraKey(112, camE, v(-4.2, 1.7, 1.8), target, 80),
+          cameraKey(144, camE, v(-3.6, 1.8, 1.5), target, 88),
+          cameraKey(168, camE, v(-3.2, 1.7, 1.4), target, 82),
+        ],
+      },
+      {
+        cameraId: camF.id,
+        keys: [
+          cameraKey(136, camF, v(3.2, 3.1, 3.6), target, 50),
+          cameraKey(168, camF, v(2.4, 3.3, 3.1), target, 54),
+          cameraKey(188, camF, v(2.0, 3.2, 2.8), target, 58),
+        ],
+      },
+    ],
+  }
+  project.timeline.cameraCuts = [
+    { id: `duel-cut-0-${camA.id}`, frame: 0, cameraId: camA.id },
+    { id: `duel-cut-20-${camB.id}`, frame: 20, cameraId: camB.id },
+    { id: `duel-cut-44-${camC.id}`, frame: 44, cameraId: camC.id },
+    { id: `duel-cut-60-${camD.id}`, frame: 60, cameraId: camD.id },
+    { id: `duel-cut-84-${camA.id}`, frame: 84, cameraId: camA.id },
+    { id: `duel-cut-112-${camE.id}`, frame: 112, cameraId: camE.id },
+    { id: `duel-cut-136-${camF.id}`, frame: 136, cameraId: camF.id },
+    { id: `duel-cut-168-${camB.id}`, frame: 168, cameraId: camB.id },
+    { id: `duel-cut-184-${camC.id}`, frame: 184, cameraId: camC.id },
+    { id: `duel-cut-204-${camD.id}`, frame: 204, cameraId: camD.id },
+    { id: `duel-cut-224-${camA.id}`, frame: 224, cameraId: camA.id },
+  ]
+  return project
+}
+
 export const SHOWCASES: ShowcaseDefinition[] = [
+  {
+    id: 'duel-10s',
+    title: '双人近身格斗 · 10 秒',
+    subtitle: '红蓝双人 · 拳腿攻防 · 快切近景',
+    description:
+      '参考双人白膜格斗短片：红蓝两个人偶贴身攻防，刺拳、勾拳、踢腿、格挡、缠斗和推开；6 机位快速切换，含过肩、低角度、近景与环绕。点击生成副本，修改不会覆盖案例。',
+    durationFrames: 240,
+    durationLabel: '10 秒',
+    meta: '240 帧 · 6 机位 · 11 切镜',
+    thumbnail: 'showcases/duel-10s.png',
+    build: buildDuelShowcase,
+  },
   {
     id: 'spear-15s',
     title: '长枪武术 · 15 秒',
@@ -388,6 +650,8 @@ export const SHOWCASES: ShowcaseDefinition[] = [
     description:
       '15 秒白膜武术预演：23 个姿势关键帧、蓄力与爆发节奏；枪头特写、低角度跟随、环绕高机位、平移仰拍等 7 个机位、12 段切镜。点击会生成副本，修改不会覆盖案例。',
     durationFrames: 360,
+    durationLabel: '15 秒',
+    meta: '360 帧 · 7 机位 · 12 切镜',
     thumbnail: 'showcases/spear-15s.png',
     build: buildSpearShowcase,
   },
