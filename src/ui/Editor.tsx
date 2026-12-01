@@ -9,6 +9,7 @@ import { TopBar } from './TopBar'
 import { LeftRail } from './LeftRail'
 import { Inspector } from './Inspector'
 import { TimelineBar } from './TimelineBar'
+import { CameraTimeline } from './CameraTimeline'
 import { PreviewWindow } from './PreviewWindow'
 import { VideoExportDialog } from './VideoExportDialog'
 
@@ -354,6 +355,7 @@ export function Editor() {
         <Inspector />
       </div>
 
+      <CameraTimeline />
       <TimelineBar />
       <VideoExportDialog
         open={videoExportOpen}
