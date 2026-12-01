@@ -28,7 +28,7 @@ import {
   type PreviewLayout,
 } from '../core/preview'
 import { getAsset } from '../storage/db'
-import { buildObjectModel, disposeObject3D, objectVisualSignature } from './models'
+import { buildObjectModel, disposeObject3D, objectVisualSignature, applyObjectPose } from './models'
 
 const HELPER_LAYER = 1
 
@@ -1161,6 +1161,7 @@ export class Engine {
       rig.allowUnderground = object.allowUnderground
       const signature = objectVisualSignature(object)
       if (signature !== rig.signature || !rig.body) this.rebuildObjectBody(rig, object)
+      if (rig.kind === 'mannequin' && rig.body) applyObjectPose(rig.body, object)
       if (object.id !== this.draggingObjectId) {
         rig.root.position.set(object.position.x, object.position.y, object.position.z)
         applyRotation(rig.root, object.rotation)
