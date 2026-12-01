@@ -118,6 +118,7 @@ curl.exe -s http://127.0.0.1:8787/rpc -H "content-type: application/json" -H "x-
 | `project.patch` | 改工程名 / stage / output / ui |
 | `camera.list` / `camera.add` / `camera.select` / `camera.update` / `camera.remove` | 机位管理 |
 | `camera.setTarget` / `camera.unlock` | 目标锁定 |
+| `camera.listKeys` / `camera.addKeyframe` / `camera.removeKeyframe` | 镜头关键帧 |
 | `object.list` / `object.add` / `object.addCustom` / `object.select` / `object.update` / `object.remove` / `object.duplicate` | 对象管理 |
 | `stage.update` | 网格、白地、阴影、雾效 |
 | `preview.update` | 预览窗位置 / 尺寸 / 机位 |
