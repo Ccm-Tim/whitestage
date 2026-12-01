@@ -144,6 +144,10 @@ curl.exe -s http://127.0.0.1:8787/rpc -H "content-type: application/json" -H "x-
 | `timeline.setDuration` | 时间线长度 `{frames}` |
 | `timeline.setAutoKey` | 自动关键帧 `{enabled}` |
 | `timeline.clear` | 清空关键帧 |
+| `pose.list` | 列出姿势关键帧 `{objectId?}` |
+| `pose.addKeyframe` | 在当前帧记录姿势关键帧 `{objectId?, frame?}` |
+| `pose.removeKeyframe` | 删除姿势关键帧 `{objectId?, frame?}` |
+| `pose.clear` | 清空所有姿势关键帧 |
 | `editor.focus` | 聚焦选中对象 |
 | `editor.screenshot` | 当前预览截图 |
 | `history.undo` / `history.redo` | 撤销 / 重做 |
