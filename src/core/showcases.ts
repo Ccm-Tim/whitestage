@@ -91,6 +91,8 @@ export function buildSpearShowcase(): Project {
   man.weapon = {
     type: 'spear',
     hand: 'right',
+    twoHanded: true,
+    supportGrip: -0.2,
     offset: v(0, 0, 0.03),
     rotation: v(-90, 0, 0),
     scale: 1,
@@ -317,10 +319,10 @@ export function buildSpearShowcase(): Project {
     {
       cameraId: camC.id,
       keys: [
-        cameraKey(72, camC, v(2.45, 1.5, 4.2), v(0.25, 1.35, 1.2), 85),
-        cameraKey(86, camC, v(2.25, 1.42, 3.8), v(0.2, 1.4, 1.05), 96),
-        cameraKey(204, camC, v(-1.9, 1.35, 4.1), v(0.1, 1.25, 1.2), 90),
-        cameraKey(238, camC, v(-1.55, 1.2, 3.6), v(0.15, 1.15, 1.0), 100),
+        cameraKey(72, camC, v(2.8, 1.65, 5.0), v(0, 1.25, 0.5), 65),
+        cameraKey(86, camC, v(2.6, 1.55, 4.6), v(0, 1.3, 0.45), 72),
+        cameraKey(204, camC, v(-2.5, 1.5, 4.8), v(0, 1.25, 0.5), 70),
+        cameraKey(238, camC, v(-2.2, 1.35, 4.2), v(0, 1.2, 0.4), 78),
       ],
     },
     {
