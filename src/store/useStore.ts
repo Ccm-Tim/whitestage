@@ -123,6 +123,9 @@ interface AppState {
   history: ProjectRecord[]
   selectedCameraId: string | null
   selectedObjectId: string | null
+  /** 多选：机位与对象可以同时进入同一个群组 */
+  selectedCameraIds: string[]
+  selectedObjectIds: string[]
   dirty: boolean
   lastSavedAt: number | null
   lastThumb: string | null
@@ -154,8 +157,10 @@ interface AppState {
   importProject: (file: File) => Promise<void>
   closeProject: () => Promise<void>
   update: (fn: (p: Project) => void, opts?: { dirty?: boolean }) => void
-  selectCamera: (id: string | null) => void
-  selectObject: (id: string | null) => void
+  selectCamera: (id: string | null, additive?: boolean) => void
+  selectObject: (id: string | null, additive?: boolean) => void
+  selectMany: (cameraIds: string[], objectIds: string[], additive?: boolean) => void
+  clearSelection: () => void
   setTool: (tool: ToolId) => void
   addCamera: () => void
   removeCamera: (id: string) => void
@@ -316,6 +321,8 @@ export const useStore = create<AppState>()(
     history: [],
     selectedCameraId: null,
     selectedObjectId: null,
+    selectedCameraIds: [],
+    selectedObjectIds: [],
     dirty: false,
     lastSavedAt: null,
     lastThumb: null,
@@ -464,6 +471,8 @@ export const useStore = create<AppState>()(
         s.pickTargetFor = null
         s.selectedCameraId = project.ui.preview.cameraId ?? project.cameras[0]?.id ?? null
         s.selectedObjectId = null
+        s.selectedCameraIds = s.selectedCameraId ? [s.selectedCameraId] : []
+        s.selectedObjectIds = []
         s.playheadFrame = 0
         s.playing = false
         s.undoStack = []
@@ -534,6 +543,8 @@ export const useStore = create<AppState>()(
           s.pickTargetFor = null
           s.selectedCameraId = project.ui.preview.cameraId ?? project.cameras[0]?.id ?? null
           s.selectedObjectId = null
+          s.selectedCameraIds = s.selectedCameraId ? [s.selectedCameraId] : []
+          s.selectedObjectIds = []
           s.playheadFrame = 0
           s.playing = false
           s.undoStack = []
@@ -593,6 +604,8 @@ export const useStore = create<AppState>()(
           s.pickTargetFor = null
           s.selectedCameraId = project.ui.preview.cameraId ?? project.cameras[0]?.id ?? null
           s.selectedObjectId = null
+          s.selectedCameraIds = s.selectedCameraId ? [s.selectedCameraId] : []
+          s.selectedObjectIds = []
           s.playheadFrame = 0
           s.playing = false
           s.undoStack = []
@@ -635,18 +648,63 @@ export const useStore = create<AppState>()(
       })
     },
 
-    selectCamera: (id) => {
+    selectCamera: (id, additive = false) => {
       set((s) => {
-        s.selectedCameraId = id
-        if (id) s.selectedObjectId = null
+        if (additive && id) {
+          const next = new Set(s.selectedCameraIds)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          s.selectedCameraIds = [...next]
+          s.selectedCameraId = next.has(id) ? id : [...next].at(-1) ?? null
+          if (next.has(id)) s.selectedObjectId = null
+        } else {
+          s.selectedCameraIds = id ? [id] : []
+          s.selectedObjectIds = []
+          s.selectedCameraId = id
+          s.selectedObjectId = null
+        }
         if (id && s.project) s.project.ui.preview.cameraId = id
       })
     },
 
-    selectObject: (id) => {
+    selectObject: (id, additive = false) => {
       set((s) => {
-        s.selectedObjectId = id
-        if (id) s.selectedCameraId = null
+        if (additive && id) {
+          const next = new Set(s.selectedObjectIds)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          s.selectedObjectIds = [...next]
+          s.selectedObjectId = next.has(id) ? id : [...next].at(-1) ?? null
+          if (next.has(id)) s.selectedCameraId = null
+        } else {
+          s.selectedObjectIds = id ? [id] : []
+          s.selectedCameraIds = []
+          s.selectedObjectId = id
+          s.selectedCameraId = null
+        }
+      })
+    },
+
+    selectMany: (cameraIds, objectIds, additive = false) => {
+      set((s) => {
+        const cameras = additive ? new Set([...s.selectedCameraIds, ...cameraIds]) : new Set(cameraIds)
+        const objects = additive ? new Set([...s.selectedObjectIds, ...objectIds]) : new Set(objectIds)
+        s.selectedCameraIds = [...cameras]
+        s.selectedObjectIds = [...objects]
+        s.selectedObjectId = [...objects].at(-1) ?? null
+        s.selectedCameraId = s.selectedObjectId ? null : [...cameras].at(-1) ?? null
+        if (!s.selectedObjectId && s.selectedCameraId && s.project) {
+          s.project.ui.preview.cameraId = s.selectedCameraId
+        }
+      })
+    },
+
+    clearSelection: () => {
+      set((s) => {
+        s.selectedCameraId = null
+        s.selectedObjectId = null
+        s.selectedCameraIds = []
+        s.selectedObjectIds = []
       })
     },
 
@@ -683,6 +741,8 @@ export const useStore = create<AppState>()(
         project.ui.preview.visible = true
         s.selectedCameraId = cam.id
         s.selectedObjectId = null
+        s.selectedCameraIds = [cam.id]
+        s.selectedObjectIds = []
         s.dirty = true
       })
     },
@@ -715,6 +775,7 @@ export const useStore = create<AppState>()(
         )
         if (project.ui.preview.cameraId === id) project.ui.preview.cameraId = fallback
         if (s.selectedCameraId === id) s.selectedCameraId = fallback
+        s.selectedCameraIds = s.selectedCameraIds.filter((cameraId) => cameraId !== id)
         if (s.pickTargetFor === id) s.pickTargetFor = null
         s.dirty = true
       })
@@ -793,6 +854,8 @@ export const useStore = create<AppState>()(
         project.objects.push(object)
         s.selectedObjectId = object.id
         s.selectedCameraId = null
+        s.selectedObjectIds = [object.id]
+        s.selectedCameraIds = []
         s.dirty = true
       })
       get().toast('已添加对象', 'success')
@@ -810,6 +873,7 @@ export const useStore = create<AppState>()(
         }
         project.objects = project.objects.filter((object) => object.id !== id)
         if (s.selectedObjectId === id) s.selectedObjectId = null
+        s.selectedObjectIds = s.selectedObjectIds.filter((item) => item !== id)
         s.dirty = true
       })
       get().toast('已删除对象', 'success')
@@ -834,6 +898,8 @@ export const useStore = create<AppState>()(
         const copy = project.objects[project.objects.length - 1]
         s.selectedObjectId = copy.id
         s.selectedCameraId = null
+        s.selectedObjectIds = [copy.id]
+        s.selectedCameraIds = []
         s.dirty = true
       })
       get().toast('已复制对象', 'success')
@@ -1122,6 +1188,8 @@ export const useStore = create<AppState>()(
         project.objects.push(object)
         s.selectedObjectId = object.id
         s.selectedCameraId = null
+        s.selectedObjectIds = [object.id]
+        s.selectedCameraIds = []
         s.dirty = true
       })
       get().toast('已添加自定义角色', 'success')
