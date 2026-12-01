@@ -7,12 +7,13 @@
 
 - Python 3.10+
 - `pip install -r requirements.txt`
-- 需要 `mediapipe` 的 Pose Landmarker 模型：
+- 发布包已经自带：
   - `models/pose_landmarker_full.task`
-  - 下载：<https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task>
-- 多人检测需要 YOLO：
   - `models/yolo11n.pt`
-  - 下载：<https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt>
+- 源码环境如果缺少模型，可按下面地址下载到软件目录的 `models/`：
+  - Pose：<https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task>
+  - YOLO：<https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt>
+- 检测模型 YOLO11n 为 AGPL-3.0；再分发/商用前请确认许可，或替换成自有模型。
 
 ## 用法
 
