@@ -149,6 +149,8 @@ curl.exe -s http://127.0.0.1:8787/rpc -H "content-type: application/json" -H "x-
 | `pose.addKeyframe` | 在当前帧记录姿势关键帧 `{objectId?, frame?}` |
 | `pose.removeKeyframe` | 删除姿势关键帧 `{objectId?, frame?}` |
 | `pose.clear` | 清空所有姿势关键帧 |
+| `action.list` | 列出内置动作片段 |
+| `action.apply` | 插入动作 `{clipId, objectId?, frame?}` |
 | `editor.focus` | 聚焦选中对象 |
 | `editor.screenshot` | 当前预览截图 |
 | `history.undo` / `history.redo` | 撤销 / 重做 |
