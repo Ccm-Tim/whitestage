@@ -30,10 +30,14 @@ function currentJoints(object: SceneObject): Record<string, Vec3> {
 }
 
 export function capturePose(object: SceneObject): Omit<PoseKeyframe, 'frame'> {
+  const preset = QUICK_POSES.find((item) => item.id === object.pose)
+  const hasCustomJoints = !!object.joints && Object.keys(object.joints).length > 0
   return {
     joints: currentJoints(object),
-    bodyOffset: copyVec(object.bodyOffset ?? ZERO),
-    bodyRotation: copyVec(object.bodyRotation ?? ZERO),
+    bodyOffset: copyVec(hasCustomJoints ? object.bodyOffset : preset?.bodyOffset ?? object.bodyOffset),
+    bodyRotation: copyVec(
+      hasCustomJoints ? object.bodyRotation : preset?.bodyRotation ?? object.bodyRotation,
+    ),
   }
 }
 
