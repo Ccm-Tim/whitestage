@@ -153,14 +153,14 @@ export function StartScreen() {
                 <div className="showcase-body">
                   <div className="showcase-title-row">
                     <h3>{showcase.title}</h3>
-                    <span>15 秒</span>
+                    <span>{showcase.durationLabel}</span>
                   </div>
                   <p>{showcase.subtitle}</p>
                   <div className="showcase-meta">
                     <span>{showcase.description}</span>
                   </div>
                   <div className="showcase-foot">
-                    <span>360 帧 · 7 机位 · 12 切镜</span>
+                    <span>{showcase.meta}</span>
                     <b>打开副本 →</b>
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export function StartScreen() {
             </select>
             <span className="setting-hint">工程自动写入本地数据库</span>
           </div>
-          <div className="start-build">WhiteStage · 本地版 v0.3.3 · M6</div>
+          <div className="start-build">WhiteStage · 本地版 v0.3.4 · M6</div>
         </section>
       </main>
 
