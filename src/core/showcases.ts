@@ -415,6 +415,7 @@ export function buildDuelShowcase(): Project {
   red.position = v(-0.6, 0, 0)
   red.homePosition = v(-0.6, 0, 0)
   red.rotation = v(0, 90, 0)
+  red.footLock = true
   const blue = createSceneObject('man-adult', [])
   blue.name = '蓝方 · 拳手'
   blue.rigProfile = 'simple'
@@ -424,6 +425,7 @@ export function buildDuelShowcase(): Project {
   blue.position = v(0.6, 0, 0)
   blue.homePosition = v(0.6, 0, 0)
   blue.rotation = v(0, -90, 0)
+  blue.footLock = true
   project.objects = [red, blue]
 
   // 拳击姿势：肩 X 负值把上臂抬向前方，肘 X 负值把前臂折向身体前方。
