@@ -47,6 +47,7 @@ import { BUILTIN_LENS_TEMPLATES, parseLensTemplateFile } from '../core/lens'
 import { createSceneObject, getObjectPreset, objectAimHeight, uniqueObjectName } from '../core/objects'
 import { DEFAULT_AI_CONFIG, type AiConfig } from '../ai/types'
 import { normalizeCameraSlots, previewSlotCount } from '../core/preview'
+import { buildShowcaseProject, getShowcase } from '../core/showcases'
 import {
   applyTimelineSnapshot,
   captureTimelineSnapshot,
@@ -148,6 +149,7 @@ interface AppState {
   boot: () => Promise<void>
   refreshHistory: () => Promise<void>
   createNewProject: (name: string) => Promise<void>
+  openShowcase: (id: string) => Promise<void>
   openProject: (id: string) => Promise<void>
   importProject: (file: File) => Promise<void>
   closeProject: () => Promise<void>
@@ -469,6 +471,35 @@ export const useStore = create<AppState>()(
         s.historyKey = ''
       })
       await get().refreshHistory()
+    },
+
+    openShowcase: async (id) => {
+      const showcase = getShowcase(id)
+      const template = buildShowcaseProject(id)
+      if (!showcase || !template) {
+        get().toast('案例不存在', 'error')
+        return
+      }
+      const copy = JSON.parse(JSON.stringify(template)) as Project
+      copy.id = uid()
+      copy.name = `${showcase.title} · 我的副本`
+      copy.createdAt = Date.now()
+      copy.updatedAt = Date.now()
+      try {
+        await putProject({
+          id: copy.id,
+          name: copy.name,
+          createdAt: copy.createdAt,
+          updatedAt: copy.updatedAt,
+          json: copy,
+        })
+      } catch (err) {
+        get().toast('创建案例副本失败：' + errorMessage(err), 'error')
+        return
+      }
+      await get().openProject(copy.id)
+      get().setPlaying(true)
+      get().toast('已打开案例副本；保存不会覆盖原案例', 'success')
     },
 
     openProject: async (id) => {
