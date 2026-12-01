@@ -87,6 +87,66 @@ export function applyObjectPose(rootGroup: THREE.Object3D, object: SceneObject) 
     const value = object.joints?.[joint] ?? { x: 0, y: 0, z: 0 }
     child.rotation.set(r(value.x), r(value.y), r(value.z))
   })
+  applyTwoHandGrip(rootGroup)
+}
+
+/** 两骨 IK：把左手腕拉到武器支撑握点，避免长枪单手横向穿模。 */
+export function applyTwoHandGrip(rootGroup: THREE.Object3D) {
+  let target: THREE.Object3D | null = null
+  let shoulder: THREE.Object3D | null = null
+  let elbow: THREE.Object3D | null = null
+  let wrist: THREE.Object3D | null = null
+  rootGroup.traverse((child) => {
+    if (child.userData.twoHandTarget instanceof THREE.Object3D) target = child.userData.twoHandTarget
+    if (child.userData.joint === 'leftShoulder') shoulder = child
+    if (child.userData.joint === 'leftElbow') elbow = child
+    if (child.userData.joint === 'leftWrist') wrist = child
+  })
+  if (!target || !shoulder || !elbow || !wrist) return
+  const targetObject = target as THREE.Object3D
+  const shoulderGroup = shoulder as THREE.Object3D
+  const elbowGroup = elbow as THREE.Object3D
+  const wristGroup = wrist as THREE.Object3D
+  if (!shoulderGroup.parent || !elbowGroup.parent) return
+
+  rootGroup.updateMatrixWorld(true)
+  const shoulderWorld = shoulderGroup.getWorldPosition(new THREE.Vector3())
+  const targetWorld = targetObject.getWorldPosition(new THREE.Vector3())
+  const oldElbowWorld = elbowGroup.getWorldPosition(new THREE.Vector3())
+  const upper = Math.abs(elbowGroup.position.y)
+  const lower = Math.abs(wristGroup.position.y)
+  if (upper < 0.02 || lower < 0.02) return
+
+  const toTarget = targetWorld.clone().sub(shoulderWorld)
+  let distance = toTarget.length()
+  if (distance < 0.001) return
+  const dir = toTarget.clone().normalize()
+  distance = Math.min(upper + lower - 0.002, Math.max(Math.abs(upper - lower) + 0.002, distance))
+  const along = (upper * upper - lower * lower + distance * distance) / (2 * distance)
+  const height = Math.sqrt(Math.max(0, upper * upper - along * along))
+  let perp = oldElbowWorld.clone().sub(shoulderWorld)
+  perp.addScaledVector(dir, -perp.dot(dir))
+  if (perp.lengthSq() < 1e-6) {
+    perp = new THREE.Vector3(0, 1, 0).cross(dir)
+  }
+  if (perp.lengthSq() < 1e-6) perp = new THREE.Vector3(1, 0, 0)
+  perp.normalize()
+  const elbowWorld = shoulderWorld
+    .clone()
+    .addScaledVector(dir, along)
+    .addScaledVector(perp, height)
+
+  const aim = (parent: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, group: THREE.Object3D) => {
+    const localFrom = parent.worldToLocal(from.clone())
+    const localTo = parent.worldToLocal(to.clone())
+    const direction = localTo.sub(localFrom).normalize()
+    group.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direction)
+  }
+  aim(shoulderGroup.parent, shoulderWorld, elbowWorld, shoulderGroup)
+  rootGroup.updateMatrixWorld(true)
+  const elbowAfter = elbowGroup.getWorldPosition(new THREE.Vector3())
+  aim(elbowGroup.parent, elbowAfter, targetWorld, elbowGroup)
+  rootGroup.updateMatrixWorld(true)
 }
 
 export function disposeObject3D(root: THREE.Object3D) {
@@ -365,6 +425,13 @@ function buildMannequin(object: SceneObject): THREE.Group {
     )
     weapon.scale.setScalar(object.weapon.scale)
     handGroup.add(weapon)
+    if (object.weapon.twoHanded && object.weapon.hand === 'right') {
+      const grip = new THREE.Object3D()
+      grip.name = 'TwoHandGrip'
+      grip.position.set(0, 0, object.weapon.supportGrip ?? -0.25)
+      weapon.add(grip)
+      weapon.userData.twoHandTarget = grip
+    }
   }
 
   if (object.joints && Object.keys(object.joints).length > 0) {
@@ -407,6 +474,7 @@ function buildMannequin(object: SceneObject): THREE.Group {
   const rootGroup = new THREE.Group()
   rootGroup.add(root)
   rootGroup.userData.objectId = object.id
+  applyTwoHandGrip(rootGroup)
   return rootGroup
 }
 function addFace(
