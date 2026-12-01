@@ -318,6 +318,7 @@ export function createSceneObject(presetId: string, existing: SceneObject[]): Sc
     shoeColor: '#c9ced5',
     faceDetail: true,
     pose: preset.defaultPose,
+    rigProfile: 'simple',
     joints: null,
     bodyOffset: { x: 0, y: 0, z: 0 },
     bodyRotation: { x: 0, y: 0, z: 0 },
@@ -389,6 +390,7 @@ export function normalizeObjects(input: SceneObject[] | undefined): SceneObject[
       shoeColor: normalizeColor(raw.shoeColor, '#c9ced5'),
       faceDetail: raw.faceDetail !== false,
       pose,
+      rigProfile: raw.rigProfile === 'standard' ? 'standard' : 'simple',
       joints: joints && Object.keys(joints).length > 0 ? joints : null,
       bodyOffset: {
         x: Number(raw.bodyOffset?.x) || 0,
