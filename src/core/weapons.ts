@@ -32,6 +32,8 @@ export function createWeapon(type: WeaponType, hand: 'left' | 'right' = 'right')
   return {
     type,
     hand,
+    twoHanded: type === 'spear',
+    supportGrip: -0.25,
     offset: { x: 0, y: 0, z: 0.03 },
     rotation: { ...DEFAULT_ROTATION[type] },
     scale: 1,
@@ -48,6 +50,8 @@ export function normalizeWeapon(input: unknown): WeaponConfig | null {
   return {
     type: raw.type,
     hand,
+    twoHanded: raw.twoHanded === true,
+    supportGrip: Math.min(1.5, Math.max(-2, num(raw.supportGrip, -0.25))),
     offset: {
       x: num(raw.offset?.x),
       y: num(raw.offset?.y),
