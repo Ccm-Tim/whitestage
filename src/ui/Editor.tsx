@@ -332,7 +332,7 @@ export function Editor() {
             WHITESTAGE <span>M6</span>
           </div>
           <div className="viewport-hint">
-            左键点选机位/人偶/道具 · 右键旋转 · 中键平移 · 滚轮缩放 · 方向键微调 · Shift+↑↓ 升降 · F 聚焦
+            左键点选机位/人偶/道具 · 右键旋转 · 中键平移 · Ctrl+左键平移（无中键可用） · 滚轮缩放 · 方向键微调 · Shift+↑↓ 升降 · F 聚焦
           </div>
           {pickTargetFor ? (
             <div className="pick-banner">
