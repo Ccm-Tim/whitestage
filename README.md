@@ -6,8 +6,8 @@
 
 ## 使用说明书
 
-- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.1.7.pdf)
-- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.1.7.docx)
+- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.1.8.pdf)
+- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.1.8.docx)
 - [GitHub Releases 下载](https://github.com/Ccm-Tim/whitestage/releases/latest)
 
 ---
@@ -52,8 +52,8 @@ npm run package:portable
 会先清理并重建 `dist/`，然后生成：
 
 - `release/WhiteStage/`：可直接运行的发布目录，不需要 `npm install` / Vite；
-- `release/WhiteStage-v0.1.7.zip`：标准版（需要 Node.js）；
-- `release/WhiteStage-v0.1.7-portable.zip`：便携版（内置 Node.js 运行时）。
+- `release/WhiteStage-v0.1.8.zip`：标准版（需要 Node.js）；
+- `release/WhiteStage-v0.1.8-portable.zip`：便携版（内置 Node.js 运行时）。
 
 下载已构建版本：
 
@@ -81,6 +81,8 @@ npm run package:portable
 - **历史记录**：点击恢复上次的界面与设置；删除前弹窗提示不可找回
 - **工程文件**：`.wsp`（zip：`project.json` + `manifest.json` + `thumb.jpg` + `assets/`），背景图片会一起打包；可导出 / 导入
 - **3D 舞台**：无限延展的白膜 / 绿幕 / 蓝幕 / 自定义纯色背景，网格粗细可调、局部白色地面、地面阴影、雾效
+- **关节姿势关键帧**：人偶关节和身体偏移可记录到时间线，帧间平滑插值；姿势关键帧只记录姿态，不绑定武器
+- **简易 / 标准骨架**：每个对象可选 11 关节简易骨架或 17 关节标准骨架（增加手腕、脚踝、脚趾）；旧对象默认简易，不强制升级
 - **3D 环境**：导入 GLB 网格（真实遮挡）或 PLY / SPLAT / SPZ Gaussian Splatting；支持环境缩放、旋转、位置 / 地面 Y、透明度、接触阴影；可按 1.6m 机位高度和已知尺寸参照物校准人偶比例；环境随 `.wsp` 工程保存
 - **3DGS 渲染 / 预算**：Spark 真实 Gaussian Splatting 渲染，支持 25 万–400 万 Splat 预算；改预算后点“重新加载”生效，低预算自动抽稀以控制显存
 - **混合 3D 环境**：3D 环境负责近中景，360 全景作为远景/补洞，地面代理补 3DGS 底部空洞和脚底接地；地面代理可独立开关、调尺寸/颜色/不透明度
