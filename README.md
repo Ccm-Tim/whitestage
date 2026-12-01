@@ -6,8 +6,8 @@
 
 ## 使用说明书
 
-- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.3.3.pdf)
-- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.3.3.docx)
+- [图文使用说明书 PDF](docs/WhiteStage_使用说明书_v0.3.4.pdf)
+- [图文使用说明书 Word](docs/WhiteStage_使用说明书_v0.3.4.docx)
 - [GitHub Releases 下载](https://github.com/Ccm-Tim/whitestage/releases/latest)
 
 ---
@@ -52,8 +52,8 @@ npm run package:portable
 会先清理并重建 `dist/`，然后生成：
 
 - `release/WhiteStage/`：可直接运行的发布目录，不需要 `npm install` / Vite；
-- `release/WhiteStage-v0.3.3.zip`：标准版（需要 Node.js）；
-- `release/WhiteStage-v0.3.3-portable.zip`：便携版（内置 Node.js 运行时）。
+- `release/WhiteStage-v0.3.4.zip`：标准版（需要 Node.js）；
+- `release/WhiteStage-v0.3.4-portable.zip`：便携版（内置 Node.js 运行时）。
 
 下载已构建版本：
 
@@ -98,7 +98,7 @@ npm run package:portable
 - **多选 / 框选 / 群组移动**：Shift 点击加选，选择工具下拖拽框选，多选后按 W 用群组枢轴一起移动机位和对象
 - **视图操作**：右键旋转、中键平移；没有中键时用 **Ctrl / Alt + 左键拖动平移**；「适应视图」恢复默认编辑器视角，不改变输出机位
 - **鼠标视图**：左键选择、右键旋转、中键平移；没有中键时可用 **Ctrl / Alt + 左键拖动平移**；滚轮缩放
-- **常驻案例**：首页「案例初体验」内置「长枪武术 · 15 秒」；点击自动播放，每次生成独立副本，修改保存不会覆盖原案例
+- **常驻案例**：首页内置「双人近身格斗 · 10 秒」（红蓝双人、拳腿攻防、6 机位 11 切镜）和「长枪武术 · 15 秒」；点击自动播放，每次生成独立副本，修改保存不会覆盖原案例
 - **动作库**：内置太极起势、太极云手、刀术起势劈砍、长枪拦拿扎、空手戒备等姿势片段，一键插入当前帧并展开为姿势关键帧
 - **Agent 渲染**：`render.frame` 渲染单帧 PNG，`render.video` 渲染 WebM/MP4/PNG 序列并写入 `artifacts/`；Agent 可通过 RPC 触发，不需要手动点导出
 - **手部武器**：剑 / 棍 / 刀 / 手刀 / 手枪 / 步枪 / 大刀 / 长枪，可挂左手或右手，支持武器缩放与握持 XYZ 旋转；随姿势一起保存到自定义角色，场景与 AI 部件导出都会包含武器
