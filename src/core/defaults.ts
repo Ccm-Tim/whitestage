@@ -1,15 +1,18 @@
 import type {
+  AnimationDocument,
   AspectId,
   BackgroundConfig,
   CameraConfig,
   CameraTargetLock,
   EnvironmentConfig,
+  PoseKeyframe,
   Project,
   Vec3,
 } from './types'
 import { ASPECTS } from './constants'
 import { lookAtRotation } from './math'
 import { createSceneObject, normalizeObjects } from './objects'
+import { normalizeJoints } from './pose'
 import { normalizeFreePreviewGrid } from './preview'
 import { normalizeCameraCuts } from './timeline'
 
@@ -164,6 +167,38 @@ export function environmentAssetId(project: Pick<Project, 'environment'>): strin
   return env.kind !== 'none' && env.assetId ? env.assetId : null
 }
 
+export function normalizeAnimation(input?: Partial<AnimationDocument>): AnimationDocument {
+  const tracks = Array.isArray(input?.actionTracks)
+    ? input.actionTracks
+        .filter((track) => track && typeof track.objectId === 'string' && track.objectId)
+        .map((track) => {
+          const keys = Array.isArray(track.keys)
+            ? track.keys
+                .filter((key) => key && Number.isFinite(key.frame))
+                .map((key): PoseKeyframe => ({
+                  frame: Math.max(0, Math.round(Number(key.frame) || 0)),
+                  joints: normalizeJoints(key.joints),
+                  bodyOffset: {
+                    x: Number(key.bodyOffset?.x) || 0,
+                    y: Number(key.bodyOffset?.y) || 0,
+                    z: Number(key.bodyOffset?.z) || 0,
+                  },
+                  bodyRotation: {
+                    x: Number(key.bodyRotation?.x) || 0,
+                    y: Number(key.bodyRotation?.y) || 0,
+                    z: Number(key.bodyRotation?.z) || 0,
+                  },
+                }))
+                .sort((a, b) => a.frame - b.frame)
+            : []
+          const unique = new Map<number, PoseKeyframe>()
+          for (const key of keys) unique.set(key.frame, key)
+          return { objectId: track.objectId, keys: [...unique.values()] }
+        })
+    : []
+  return { version: 1, actionTracks: tracks }
+}
+
 export function createProject(name: string, aspect: AspectId = '16:9'): Project {
   const a = ASPECTS[aspect]
   const cam = createCamera('镜头 1', { x: 4.2, y: 2.25, z: 5.8 })
@@ -184,6 +219,7 @@ export function createProject(name: string, aspect: AspectId = '16:9'): Project 
       durationFrames: 240,
       cameraCuts: [{ id: `cut-0-${cam.id}`, frame: 0, cameraId: cam.id }],
     },
+    animation: { version: 1, actionTracks: [] },
     ui: {
       preview: {
         visible: true,
@@ -373,6 +409,7 @@ export function normalizeProject(input: Partial<Project> & { name?: string }): P
       durationFrames,
       cameraCuts,
     },
+    animation: normalizeAnimation(input.animation),
     ui: {
       preview,
       tool: input.ui?.tool ?? base.ui.tool,
