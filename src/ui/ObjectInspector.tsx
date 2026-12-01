@@ -7,6 +7,7 @@ import {
   presetsForCategory,
 } from '../core/objects'
 import { Field, NumField, Section, SliderField, Toggle } from './fields'
+import { BUILTIN_ACTION_CLIPS, ACTION_CLIP_CATEGORIES } from '../core/actions'
 import { Modal } from './Modal'
 import { CharacterEditor } from './CharacterEditor'
 
@@ -45,6 +46,8 @@ export function ObjectInspector() {
   const playheadFrame = useStore((s) => s.playheadFrame)
   const addPoseKeyframe = useStore((s) => s.addPoseKeyframe)
   const removePoseKeyframe = useStore((s) => s.removePoseKeyframe)
+  const applyActionClip = useStore((s) => s.applyActionClip)
+  const [clipId, setClipId] = useState(BUILTIN_ACTION_CLIPS[0]?.id ?? '')
   const customCharacters = useStore((s) => s.customCharacters)
   const addCustomCharacter = useStore((s) => s.addCustomCharacter)
   const deleteCustomCharacter = useStore((s) => s.deleteCustomCharacter)
@@ -300,6 +303,41 @@ export function ObjectInspector() {
                   当前帧 {playheadFrame} · 已记录 {poseKeyCount} 个姿势关键帧。
                   姿势关键帧只记录关节和身体偏移，不绑定武器；换武器不影响动作。
                 </p>
+                <Field label="动作库" hint="插入后会在当前帧展开成多个姿势关键帧">
+                  <select
+                    className="text-input select"
+                    value={clipId}
+                    onChange={(event) => setClipId(event.target.value)}
+                  >
+                    {ACTION_CLIP_CATEGORIES.map((category) => {
+                      const clips = BUILTIN_ACTION_CLIPS.filter(
+                        (clip) => clip.category === category.id,
+                      )
+                      if (clips.length === 0) return null
+                      return (
+                        <optgroup key={category.id} label={category.label}>
+                          {clips.map((clip) => (
+                            <option key={clip.id} value={clip.id}>
+                              {clip.name} · {clip.durationFrames} 帧
+                            </option>
+                          ))}
+                        </optgroup>
+                      )
+                    })}
+                  </select>
+                </Field>
+                <div className="btn-row">
+                  <button
+                    className="btn btn-ghost sm"
+                    disabled={!clipId}
+                    onClick={() => applyActionClip(clipId, selected.id, playheadFrame)}
+                  >
+                    插入动作到当前帧
+                  </button>
+                  <span className="note">
+                    {BUILTIN_ACTION_CLIPS.find((clip) => clip.id === clipId)?.description ?? ''}
+                  </span>
+                </div>
               </>
             ) : null}
 
