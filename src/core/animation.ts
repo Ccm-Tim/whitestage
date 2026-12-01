@@ -1,4 +1,5 @@
 import type {
+  ActionClip,
   AnimationDocument,
   CameraConfig,
   CameraKeyframe,
@@ -233,6 +234,40 @@ export function removePoseKeyframe(
   const before = track.keys.length
   track.keys = track.keys.filter((key) => key.frame !== target)
   return track.keys.length !== before
+}
+
+export function insertActionClip(
+  project: Project,
+  objectId: string,
+  clip: ActionClip,
+  startFrame: number,
+): number {
+  const object = project.objects.find((item) => item.id === objectId)
+  if (!object || object.kind !== 'mannequin') return 0
+  if (!project.animation) {
+    project.animation = { version: 1, actionTracks: [], cameraTracks: [] }
+  }
+  let track = project.animation.actionTracks.find((item) => item.objectId === objectId)
+  if (!track) {
+    track = { objectId, keys: [] }
+    project.animation.actionTracks.push(track)
+  }
+  const start = Math.max(0, Math.round(startFrame))
+  const byFrame = new Map(track.keys.map((key) => [key.frame, key]))
+  let inserted = 0
+  for (const key of clip.keys) {
+    const target = Math.max(0, Math.min(project.timeline.durationFrames, start + key.frame))
+    byFrame.set(target, {
+      frame: target,
+      joints: normalizeJoints(key.joints),
+      bodyOffset: copyVec(key.bodyOffset ?? ZERO),
+      bodyRotation: copyVec(key.bodyRotation ?? ZERO),
+    })
+    inserted += 1
+  }
+  track.keys = [...byFrame.values()].sort((a, b) => a.frame - b.frame)
+  applyAnimationAt(project, start)
+  return inserted
 }
 
 export function clearPoseTracks(project: Project): void {
