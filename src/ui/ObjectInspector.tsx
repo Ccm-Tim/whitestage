@@ -42,6 +42,9 @@ export function ObjectInspector() {
   const removeObject = useStore((s) => s.removeObject)
   const duplicateObject = useStore((s) => s.duplicateObject)
   const patchObject = useStore((s) => s.patchObject)
+  const playheadFrame = useStore((s) => s.playheadFrame)
+  const addPoseKeyframe = useStore((s) => s.addPoseKeyframe)
+  const removePoseKeyframe = useStore((s) => s.removePoseKeyframe)
   const customCharacters = useStore((s) => s.customCharacters)
   const addCustomCharacter = useStore((s) => s.addCustomCharacter)
   const deleteCustomCharacter = useStore((s) => s.deleteCustomCharacter)
@@ -57,6 +60,11 @@ export function ObjectInspector() {
   if (!project) return null
   const selected = project.objects.find((object) => object.id === selectedObjectId) ?? null
   const selectedPreset = selected ? getObjectPreset(selected.variant) : null
+  const poseTrack = selected
+    ? project.animation.actionTracks.find((track) => track.objectId === selected.id)
+    : null
+  const poseKeyCount = poseTrack?.keys.length ?? 0
+  const hasPoseAtPlayhead = poseTrack?.keys.some((key) => key.frame === playheadFrame) ?? false
   const presets = presetsForCategory(category)
   const hasMannequin = project.objects.some(
     (object) => object.kind === 'mannequin' && object.visible,
@@ -247,17 +255,52 @@ export function ObjectInspector() {
             action={<span className="badge soft">{selectedPreset.label}</span>}
           >
             {selected.kind === 'mannequin' ? (
-              <div className="char-edit-bar">
-                <button
-                  className="btn btn-primary sm"
-                  onClick={() => setEditingTarget(selected)}
-                >
-                  编辑角色
-                </button>
-                <span>
-                  {selected.joints ? '当前是自定义关节姿势' : '逐关节调整，保存到「我的角色」'}
-                </span>
-              </div>
+              <>
+                <div className="char-edit-bar">
+                  <button
+                    className="btn btn-primary sm"
+                    onClick={() => setEditingTarget(selected)}
+                  >
+                    编辑角色
+                  </button>
+                  <span>
+                    {selected.joints ? '当前是自定义关节姿势' : '逐关节调整，保存到「我的角色」'}
+                  </span>
+                </div>
+                <Field label="骨架精度" hint="简易骨架保留现有体验；标准骨架增加手腕/脚踝/脚趾">
+                  <select
+                    className="text-input select"
+                    value={selected.rigProfile ?? 'simple'}
+                    onChange={(event) =>
+                      patch({
+                        rigProfile: event.target.value === 'standard' ? 'standard' : 'simple',
+                      })
+                    }
+                  >
+                    <option value="simple">简易 · 11 关节</option>
+                    <option value="standard">标准 · 17 关节</option>
+                  </select>
+                </Field>
+                <div className="btn-row">
+                  <button
+                    className="btn btn-primary sm"
+                    onClick={() => addPoseKeyframe(selected.id)}
+                  >
+                    记录姿势关键帧
+                  </button>
+                  <button
+                    className="btn btn-ghost sm"
+                    disabled={!hasPoseAtPlayhead}
+                    onClick={() => removePoseKeyframe(selected.id)}
+                  >
+                    删除当前姿势帧
+                  </button>
+                </div>
+                <p className="note">
+                  当前帧 {playheadFrame} · 已记录 {poseKeyCount} 个姿势关键帧。
+                  姿势关键帧只记录关节和身体偏移，不绑定武器；换武器不影响动作。
+                </p>
+              </>
             ) : null}
 
             <Field label="名称">
