@@ -126,6 +126,7 @@ export function buildWeapon(weapon: WeaponConfig): THREE.Group {
     )
     mesh(group, new THREE.BoxGeometry(0.025, 0.06, 0.18), dark, [0.045, 0, 0.98])
   } else if (weapon.type === 'spear') {
+    // 枪杆沿 +Z；枪头、护环、红缨都共用同一条轴线，避免枪头歪斜
     mesh(
       group,
       new THREE.CylinderGeometry(0.02, 0.022, 2.2, 14),
@@ -133,19 +134,21 @@ export function buildWeapon(weapon: WeaponConfig): THREE.Group {
       [0, 0, 0.5],
       [Math.PI / 2, 0, 0],
     )
-    mesh(group, new THREE.CylinderGeometry(0.03, 0.03, 0.08, 14), accent, [0, 0, 1.6])
+    mesh(group, new THREE.CylinderGeometry(0.032, 0.032, 0.09, 16), accent, [0, 0, 1.59])
     mesh(
       group,
-      new THREE.ConeGeometry(0.045, 0.28, 4),
+      new THREE.ConeGeometry(0.052, 0.3, 8),
       steel,
-      [0, 0, 1.78],
-      [Math.PI / 2, 0, Math.PI / 4],
+      [0, 0, 1.75],
+      [Math.PI / 2, 0, 0],
     )
+    // 枪头中脊，增加正面识别度
+    mesh(group, new THREE.BoxGeometry(0.018, 0.06, 0.24), accent, [0, 0, 1.73])
     mesh(
       group,
-      new THREE.ConeGeometry(0.06, 0.16, 8),
+      new THREE.ConeGeometry(0.065, 0.18, 10),
       new THREE.MeshStandardMaterial({ color: 0xa33d35, roughness: 0.8 }),
-      [0, 0, 1.55],
+      [0, 0, 1.48],
       [Math.PI / 2, 0, 0],
     )
   } else {
