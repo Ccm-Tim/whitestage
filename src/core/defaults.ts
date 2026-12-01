@@ -196,7 +196,38 @@ export function normalizeAnimation(input?: Partial<AnimationDocument>): Animatio
           return { objectId: track.objectId, keys: [...unique.values()] }
         })
     : []
-  return { version: 1, actionTracks: tracks }
+  const cameraTracks = Array.isArray(input?.cameraTracks)
+    ? input.cameraTracks
+        .filter((track) => track && typeof track.cameraId === 'string' && track.cameraId)
+        .map((track) => {
+          const keys = Array.isArray(track.keys)
+            ? track.keys
+                .filter((key) => key && Number.isFinite(key.frame))
+                .map((key) => ({
+                  frame: Math.max(0, Math.round(Number(key.frame) || 0)),
+                  position: {
+                    x: Number(key.position?.x) || 0,
+                    y: Number(key.position?.y) || 0,
+                    z: Number(key.position?.z) || 0,
+                  },
+                  rotation: {
+                    x: Number(key.rotation?.x) || 0,
+                    y: Number(key.rotation?.y) || 0,
+                    z: Number(key.rotation?.z) || 0,
+                  },
+                  focal: Number(key.focal) || 50,
+                  aperture: Number(key.aperture) || 2.8,
+                  focusDistance: Number(key.focusDistance) || 5.5,
+                  dof: key.dof === true,
+                }))
+                .sort((a, b) => a.frame - b.frame)
+            : []
+          const unique = new Map<number, (typeof keys)[number]>()
+          for (const key of keys) unique.set(key.frame, key)
+          return { cameraId: track.cameraId, keys: [...unique.values()] }
+        })
+    : []
+  return { version: 1, actionTracks: tracks, cameraTracks }
 }
 
 export function createProject(name: string, aspect: AspectId = '16:9'): Project {
@@ -219,7 +250,7 @@ export function createProject(name: string, aspect: AspectId = '16:9'): Project 
       durationFrames: 240,
       cameraCuts: [{ id: `cut-0-${cam.id}`, frame: 0, cameraId: cam.id }],
     },
-    animation: { version: 1, actionTracks: [] },
+    animation: { version: 1, actionTracks: [], cameraTracks: [] },
     ui: {
       preview: {
         visible: true,
