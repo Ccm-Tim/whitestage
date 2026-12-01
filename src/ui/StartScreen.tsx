@@ -233,7 +233,7 @@ export function StartScreen() {
             </select>
             <span className="setting-hint">工程自动写入本地数据库</span>
           </div>
-          <div className="start-build">WhiteStage · 本地版 v0.3.8 · M6</div>
+          <div className="start-build">WhiteStage · 本地版 v0.3.9 · M6</div>
         </section>
       </main>
 
