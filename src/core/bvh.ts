@@ -68,7 +68,7 @@ export function parseBvh(text: string, fallbackName = '导入动作'): BvhMotion
       joints.push({ name, parent, channels: [] })
       // 下一行通常是 {
     }
-    if (line === 'CHANNELS') {
+    if (line.startsWith('CHANNELS')) {
       const current = joints[joints.length - 1]
       const count = Math.max(0, Math.floor(num(line.split(/\s+/)[1])))
       current.channels = line.split(/\s+/).slice(2, 2 + count)
