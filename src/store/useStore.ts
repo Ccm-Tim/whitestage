@@ -46,6 +46,7 @@ import { clamp, lookAtRotation } from '../core/math'
 import { BUILTIN_LENS_TEMPLATES, parseLensTemplateFile } from '../core/lens'
 import { createSceneObject, getObjectPreset, objectAimHeight, uniqueObjectName } from '../core/objects'
 import { DEFAULT_AI_CONFIG, type AiConfig } from '../ai/types'
+import type { BvhMotion } from '../core/bvh'
 import { normalizeCameraSlots, previewSlotCount } from '../core/preview'
 import { buildShowcaseProject, getShowcase } from '../core/showcases'
 import {
@@ -208,6 +209,7 @@ interface AppState {
   removeCameraKeyframe: (cameraId?: string, frame?: number) => void
   clearCameraKeyframes: () => void
   applyActionClip: (clipId: string, objectId?: string, startFrame?: number) => void
+  applyImportedMotion: (objectId: string, motion: BvhMotion) => void
   setDurationFrames: (frames: number) => void
   setAutoKey: (value: boolean) => void
   checkpoint: (key?: string) => void
@@ -1947,6 +1949,44 @@ export const useStore = create<AppState>()(
       get().toast(
         inserted > 0 ? `已插入「${clip.name}」：${inserted} 个姿势关键帧` : '插入动作失败',
         inserted > 0 ? 'success' : 'error',
+      )
+    },
+
+    applyImportedMotion: (objectId, motion) => {
+      const project = get().project
+      if (!project || !project.objects.some((object) => object.id === objectId)) {
+        get().toast('先选中一个人偶', 'info')
+        return
+      }
+      if (motion.keys.length === 0) {
+        get().toast('动捕文件没有可用帧', 'error')
+        return
+      }
+      get().checkpoint('import-motion')
+      set((s) => {
+        if (!s.project) return
+        const object = s.project.objects.find((item) => item.id === objectId)
+        if (!object) return
+        const existing = s.project.animation.actionTracks.find((track) => track.objectId === objectId)
+        if (existing) existing.keys = motion.keys
+        else s.project.animation.actionTracks.push({ objectId, keys: motion.keys })
+        s.project.timeline.durationFrames = Math.max(
+          s.project.timeline.durationFrames,
+          motion.durationFrames,
+        )
+        s.project.output = { ...s.project.output, fps: motion.fps }
+        s.selectedObjectId = objectId
+        s.selectedCameraId = null
+        s.selectedObjectIds = [objectId]
+        s.selectedCameraIds = []
+        s.playheadFrame = 0
+        s.playing = false
+        s.dirty = true
+        applyTimelineAt(s.project, 0)
+      })
+      get().toast(
+        `已导入动捕：${motion.keys.length} 帧 · ${motion.mappedJoints.length} 个关节`,
+        'success',
       )
     },
 
