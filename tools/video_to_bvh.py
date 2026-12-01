@@ -3,14 +3,11 @@
 
 这是在外部 Python 环境运行的预处理脚本，不会进入浏览器运行时。
 依赖：opencv-python、numpy、scipy、mediapipe、ultralytics。
-用法示例：
-  python tools/video_to_bvh.py 参考.mp4 --out out/duel --people 2 \
+用法示例（在 WhiteStage 目录运行）：
+  python tools/video_to_bvh.py 参考.mp4 --out tools/out/duel --people 2
+  python tools/video_to_bvh.py 参考.mp4 --out tools/out/duel --people 2 \
     --pose-model models/pose_landmarker_full.task \
-    --yolo Z:/.../yolo11x.pt
-
-输出：
-  out/duel_person0.bvh
-  out/duel_person1.bvh
+    --yolo models/yolo11n.pt
 """
 from __future__ import annotations
 
@@ -25,6 +22,8 @@ import cv2
 import numpy as np
 from scipy.signal import savgol_filter
 from scipy.spatial.transform import Rotation
+
+ROOT = Path(__file__).resolve().parent.parent
 
 # MediaPipe landmark 索引
 L_SHOULDER, R_SHOULDER = 11, 12
@@ -180,10 +179,19 @@ def write_bvh(path: Path, frames: list[dict[str, np.ndarray]], root_positions: l
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def resolve_asset(value: str) -> Path:
+    """模型统一从 WhiteStage 目录寻找，不依赖当前工作目录。"""
+    path = Path(value)
+    if path.is_absolute():
+        return path
+    candidate = ROOT / path
+    return candidate if candidate.exists() else path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("video")
-    parser.add_argument("--out", default="out/motion")
+    parser.add_argument("--out", default="tools/out/motion")
     parser.add_argument("--people", type=int, default=2)
     parser.add_argument("--fps", type=float, default=24.0)
     parser.add_argument("--max-frames", type=int, default=0)
@@ -199,15 +207,24 @@ def main() -> None:
     video_path = Path(args.video)
     if not video_path.exists():
         raise SystemExit(f"video not found: {video_path}")
-    pose_path = Path(args.pose_model)
+    pose_path = resolve_asset(args.pose_model)
     if not pose_path.exists():
-        raise SystemExit(f"pose model not found: {pose_path}")
+        raise SystemExit(
+            f"pose model not found: {pose_path}\n"
+            "发布包应在 models/pose_landmarker_full.task；源码环境请先下载模型。"
+        )
+    yolo_path = resolve_asset(args.yolo)
+    if not yolo_path.exists():
+        raise SystemExit(
+            f"YOLO model not found: {yolo_path}\n"
+            "发布包应在 models/yolo11n.pt；源码环境请先下载模型。"
+        )
     # MediaPipe 在部分 Windows 环境无法读取中文路径，复制到 ASCII 临时目录
     tmp_dir = Path(tempfile.mkdtemp(prefix="ws_pose_"))
     ascii_pose = tmp_dir / "pose.task"
     shutil.copyfile(pose_path, ascii_pose)
 
-    yolo_model = YOLO(args.yolo) if args.yolo else YOLO("yolo11x.pt")
+    yolo_model = YOLO(str(yolo_path))
     base = python.BaseOptions(model_asset_path=str(ascii_pose))
     options = vision.PoseLandmarkerOptions(
         base_options=base,
