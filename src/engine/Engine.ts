@@ -377,6 +377,9 @@ export class Engine {
   private groundProxy: THREE.Mesh
   private spark: SparkRenderer
   private environmentSplat: SplatMesh | null = null
+  private panModifierActive = false
+  private panGesture = false
+  private modifierCleanup: (() => void) | null = null
   private outputWidth = 1920
   private outputHeight = 1080
   private hemi: THREE.HemisphereLight
@@ -480,6 +483,30 @@ export class Engine {
       RIGHT: THREE.MOUSE.ROTATE,
     } as unknown as OrbitControls['mouseButtons']
     this.controls.update()
+
+    const setPanModifier = (active: boolean) => {
+      if (this.panModifierActive === active) return
+      this.panModifierActive = active
+      this.controls.mouseButtons.LEFT = active ? THREE.MOUSE.PAN : null
+    }
+    const onModifierKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return
+      }
+      const active = event.ctrlKey || event.metaKey || event.altKey
+      if (event.type === 'keydown') setPanModifier(active)
+      else if (event.type === 'keyup') setPanModifier(event.ctrlKey || event.metaKey || event.altKey)
+    }
+    const onWindowBlur = () => setPanModifier(false)
+    window.addEventListener('keydown', onModifierKey)
+    window.addEventListener('keyup', onModifierKey)
+    window.addEventListener('blur', onWindowBlur)
+    this.modifierCleanup = () => {
+      window.removeEventListener('keydown', onModifierKey)
+      window.removeEventListener('keyup', onModifierKey)
+      window.removeEventListener('blur', onWindowBlur)
+    }
 
     this.groundMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color('#eef0f2'),
@@ -650,11 +677,16 @@ export class Engine {
 
   private onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return
+    this.panGesture = event.ctrlKey || event.metaKey || event.altKey || this.panModifierActive
     this.downPos = { x: event.clientX, y: event.clientY }
   }
 
   private onPointerUp = (event: PointerEvent) => {
     if (event.button !== 0) return
+    if (this.panGesture) {
+      this.panGesture = false
+      return
+    }
     if (performance.now() - this.lastGizmoDrop < 220) return
     if (this.transform.dragging || this.transform.axis) return
     const dx = event.clientX - this.downPos.x
@@ -2277,6 +2309,7 @@ export class Engine {
     canvas.removeEventListener('pointerdown', this.onPointerDown)
     canvas.removeEventListener('pointerup', this.onPointerUp)
     this.transform.detach()
+    this.modifierCleanup?.()
     this.transform.dispose()
     this.controls.dispose()
     this.unmountPreview()
