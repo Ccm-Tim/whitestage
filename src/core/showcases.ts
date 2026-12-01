@@ -75,9 +75,12 @@ export function buildSpearShowcase(): Project {
   const target = v(0, 1.05, 0)
   const camA = buildCamera('镜头 1 · 广角全景', v(0, 2.2, 8.5), target, 35)
   const camB = buildCamera('镜头 2 · 侧面中景', v(5.8, 1.55, 2.8), target, 50)
-  const camC = buildCamera('镜头 3 · 低角度特写', v(-3.4, 0.8, 4.3), target, 85)
-  const camD = buildCamera('镜头 4 · 长焦正面', v(0, 1.75, 7.2), target, 85)
-  project.cameras = [camA, camB, camC, camD]
+  const camC = buildCamera('镜头 3 · 枪头特写', v(1.65, 1.25, 3.15), v(0.5, 1.2, 1.65), 100)
+  const camD = buildCamera('镜头 4 · 低角度跟随', v(-3.4, 0.8, 4.3), target, 85)
+  const camE = buildCamera('镜头 5 · 环绕高机位', v(4.4, 3.0, 4.2), target, 58)
+  const camF = buildCamera('镜头 6 · 平移仰拍', v(-3.8, 1.15, 4.8), target, 72)
+  const camG = buildCamera('镜头 7 · 长焦正面', v(0, 1.75, 7.2), target, 85)
+  project.cameras = [camA, camB, camC, camD, camE, camF, camG]
   project.ui.preview.layout = 'single'
   project.ui.preview.cameraId = camA.id
   project.ui.preview.cameraIds = [camA.id]
@@ -266,47 +269,107 @@ export function buildSpearShowcase(): Project {
     }, v(0, -0.04, 0)),
   ]
 
-  const actionTracks: ActionTrack[] = [{ objectId: man.id, keys: poses }]
+  const extraPoses: PoseKeyframe[] = []
+  const copyPose = (sourceFrame: number, targetFrame: number) => {
+    const source = poses.find((item) => item.frame === sourceFrame)
+    if (!source) return
+    extraPoses.push({
+      ...source,
+      frame: targetFrame,
+      joints: JSON.parse(JSON.stringify(source.joints)) as Record<string, Vec3>,
+      bodyOffset: { ...source.bodyOffset },
+      bodyRotation: { ...source.bodyRotation },
+    })
+  }
+  // 关键发力点前后做“蓄力—爆发—停顿”，避免匀速慢动作
+  copyPose(60, 78)
+  copyPose(90, 86)
+  copyPose(90, 94)
+  copyPose(120, 108)
+  copyPose(150, 142)
+  copyPose(150, 158)
+  copyPose(212, 204)
+  copyPose(246, 238)
+  copyPose(276, 300)
+  copyPose(312, 318)
+  const allPoses = [...poses, ...extraPoses].sort((a, b) => a.frame - b.frame)
+
+  const actionTracks: ActionTrack[] = [{ objectId: man.id, keys: allPoses }]
   const cameraTracks: CameraTrack[] = [
     {
       cameraId: camA.id,
       keys: [
         cameraKey(0, camA, v(0, 2.2, 8.5), target, 35),
-        cameraKey(45, camA, v(0.35, 2.0, 7.8), target, 38),
-        cameraKey(90, camA, v(0.65, 1.9, 7.2), target, 42),
+        cameraKey(36, camA, v(0.3, 2.0, 7.8), target, 38),
+        cameraKey(276, camA, v(0.2, 2.1, 7.6), target, 40),
+        cameraKey(312, camA, v(0.45, 1.95, 7.0), target, 44),
       ],
     },
     {
       cameraId: camB.id,
       keys: [
-        cameraKey(90, camB, v(5.8, 1.55, 2.8), target, 50),
-        cameraKey(135, camB, v(5.2, 1.5, 3.2), target, 58),
-        cameraKey(180, camB, v(4.6, 1.45, 3.6), target, 65),
+        cameraKey(36, camB, v(5.8, 1.55, 2.8), target, 50),
+        cameraKey(72, camB, v(5.0, 1.5, 3.3), target, 60),
+        cameraKey(142, camB, v(5.4, 1.6, 3.0), target, 55),
+        cameraKey(180, camB, v(4.5, 1.4, 3.8), target, 68),
       ],
     },
     {
       cameraId: camC.id,
       keys: [
-        cameraKey(180, camC, v(-3.4, 0.8, 4.3), target, 85),
-        cameraKey(225, camC, v(-2.6, 0.9, 3.8), target, 92),
-        cameraKey(270, camC, v(-1.9, 1.0, 3.4), target, 100),
+        cameraKey(72, camC, v(2.45, 1.5, 4.2), v(0.25, 1.35, 1.2), 85),
+        cameraKey(86, camC, v(2.25, 1.42, 3.8), v(0.2, 1.4, 1.05), 96),
+        cameraKey(204, camC, v(-1.9, 1.35, 4.1), v(0.1, 1.25, 1.2), 90),
+        cameraKey(238, camC, v(-1.55, 1.2, 3.6), v(0.15, 1.15, 1.0), 100),
       ],
     },
     {
       cameraId: camD.id,
       keys: [
-        cameraKey(270, camD, v(0, 1.75, 7.2), target, 85),
-        cameraKey(315, camD, v(0, 1.7, 6.6), target, 95),
-        cameraKey(360, camD, v(0, 1.65, 5.8), target, 105),
+        cameraKey(86, camD, v(-3.4, 0.8, 4.3), target, 85),
+        cameraKey(108, camD, v(-2.8, 0.9, 3.8), target, 92),
+        cameraKey(312, camD, v(-2.2, 0.75, 3.3), target, 82),
+        cameraKey(336, camD, v(-1.6, 0.9, 2.8), target, 90),
+      ],
+    },
+    {
+      cameraId: camE.id,
+      keys: [
+        cameraKey(108, camE, v(4.4, 3.0, 4.2), target, 58),
+        cameraKey(142, camE, v(3.4, 3.4, 3.2), target, 62),
+        cameraKey(238, camE, v(-4.2, 3.1, 3.8), target, 55),
+        cameraKey(276, camE, v(-3.2, 3.5, 2.9), target, 60),
+      ],
+    },
+    {
+      cameraId: camF.id,
+      keys: [
+        cameraKey(180, camF, v(-3.8, 1.15, 4.8), target, 72),
+        cameraKey(204, camF, v(-2.8, 1.0, 4.4), target, 78),
+      ],
+    },
+    {
+      cameraId: camG.id,
+      keys: [
+        cameraKey(336, camG, v(0, 1.75, 7.2), target, 85),
+        cameraKey(360, camG, v(0, 1.65, 5.8), target, 105),
       ],
     },
   ]
 
   project.timeline.cameraCuts = [
     { id: `cut-0-${camA.id}`, frame: 0, cameraId: camA.id },
-    { id: `cut-90-${camB.id}`, frame: 90, cameraId: camB.id },
-    { id: `cut-180-${camC.id}`, frame: 180, cameraId: camC.id },
-    { id: `cut-270-${camD.id}`, frame: 270, cameraId: camD.id },
+    { id: `cut-36-${camB.id}`, frame: 36, cameraId: camB.id },
+    { id: `cut-72-${camC.id}`, frame: 72, cameraId: camC.id },
+    { id: `cut-86-${camD.id}`, frame: 86, cameraId: camD.id },
+    { id: `cut-108-${camE.id}`, frame: 108, cameraId: camE.id },
+    { id: `cut-142-${camB.id}`, frame: 142, cameraId: camB.id },
+    { id: `cut-180-${camF.id}`, frame: 180, cameraId: camF.id },
+    { id: `cut-204-${camC.id}`, frame: 204, cameraId: camC.id },
+    { id: `cut-238-${camE.id}`, frame: 238, cameraId: camE.id },
+    { id: `cut-276-${camA.id}`, frame: 276, cameraId: camA.id },
+    { id: `cut-312-${camD.id}`, frame: 312, cameraId: camD.id },
+    { id: `cut-336-${camG.id}`, frame: 336, cameraId: camG.id },
   ]
   project.animation = { version: 1, actionTracks, cameraTracks }
   project.ui.preview.cameraId = camA.id
@@ -319,9 +382,9 @@ export const SHOWCASES: ShowcaseDefinition[] = [
   {
     id: 'spear-15s',
     title: '长枪武术 · 15 秒',
-    subtitle: '一人偶 · 一套枪法 · 四机位切镜',
+    subtitle: '一人偶 · 一套枪法 · 七机位十二切镜',
     description:
-      '15 秒白膜武术预演：长枪起势、拦拿扎、横扫、转身、低扫、回身突刺；顶部镜头轨含四段机位运动与切镜。点击会生成副本，修改不会覆盖案例。',
+      '15 秒白膜武术预演：23 个姿势关键帧、蓄力与爆发节奏；枪头特写、低角度跟随、环绕高机位、平移仰拍等 7 个机位、12 段切镜。点击会生成副本，修改不会覆盖案例。',
     durationFrames: 360,
     thumbnail: 'showcases/spear-15s.png',
     build: buildSpearShowcase,
