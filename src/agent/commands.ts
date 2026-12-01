@@ -66,6 +66,10 @@ export const AGENT_COMMANDS = [
   { method: 'timeline.setDuration', params: { frames: 'number' } },
   { method: 'timeline.setAutoKey', params: { enabled: 'boolean' } },
   { method: 'timeline.clear', description: '清空关键帧' },
+  { method: 'pose.list', params: { objectId: 'string?' } },
+  { method: 'pose.addKeyframe', params: { objectId: 'string?', frame: 'number?' } },
+  { method: 'pose.removeKeyframe', params: { objectId: 'string?', frame: 'number?' } },
+  { method: 'pose.clear', description: '清空所有姿势关键帧' },
   { method: 'editor.focus', description: '聚焦当前选中对象' },
   { method: 'editor.screenshot', params: { maxWidth: 'number?' }, description: '当前预览画面截图 dataURL' },
   { method: 'history.undo', description: '撤销上一步编辑' },
@@ -353,6 +357,39 @@ export async function executeAgentCommand(method: string, params: Params = {}): 
     case 'timeline.removeCut':
       state().removeCameraCut(typeof params.frame === 'number' ? params.frame : undefined)
       return { cuts: project().timeline.cameraCuts }
+
+    case 'pose.list': {
+      const tracks = project().animation.actionTracks
+      const objectId = typeof params.objectId === 'string' ? params.objectId : null
+      return {
+        tracks: (objectId ? tracks.filter((track) => track.objectId === objectId) : tracks).map(
+          (track) => ({
+            objectId: track.objectId,
+            frames: track.keys.map((key) => key.frame),
+            keys: track.keys,
+          }),
+        ),
+        playhead: state().playheadFrame,
+      }
+    }
+
+    case 'pose.addKeyframe': {
+      const objectId =
+        typeof params.objectId === 'string' ? params.objectId : state().selectedObjectId ?? undefined
+      state().addPoseKeyframe(objectId, typeof params.frame === 'number' ? params.frame : undefined)
+      return { tracks: project().animation.actionTracks, playhead: state().playheadFrame }
+    }
+
+    case 'pose.removeKeyframe': {
+      const objectId =
+        typeof params.objectId === 'string' ? params.objectId : state().selectedObjectId ?? undefined
+      state().removePoseKeyframe(objectId, typeof params.frame === 'number' ? params.frame : undefined)
+      return { tracks: project().animation.actionTracks }
+    }
+
+    case 'pose.clear':
+      state().clearPoseKeyframes()
+      return { tracks: project().animation.actionTracks }
 
     case 'timeline.addKeyframe':
       state().addKeyframe()
