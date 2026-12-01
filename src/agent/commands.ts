@@ -33,6 +33,9 @@ export const AGENT_COMMANDS = [
   { method: 'camera.remove', params: { id: 'string' } },
   { method: 'camera.setTarget', params: { id: 'string', target: 'CameraTargetLock' } },
   { method: 'camera.unlock', params: { id: 'string' } },
+  { method: 'camera.listKeys', params: { id: 'string?' } },
+  { method: 'camera.addKeyframe', params: { id: 'string?', frame: 'number?' } },
+  { method: 'camera.removeKeyframe', params: { id: 'string?', frame: 'number?' } },
   { method: 'object.list', description: '列出场景对象' },
   { method: 'object.add', params: { presetId: 'string' } },
   { method: 'object.addCustom', params: { customId: 'string' } },
@@ -220,6 +223,36 @@ export async function executeAgentCommand(method: string, params: Params = {}): 
       state().unlockCamera(str(params, 'id'))
       return { ok: true }
 
+    case 'camera.listKeys': {
+      const cameraId = typeof params.id === 'string' ? params.id : state().selectedCameraId
+      const track = project().animation.cameraTracks.find((item) => item.cameraId === cameraId)
+      return {
+        cameraId,
+        keys: track?.keys ?? [],
+        playhead: state().playheadFrame,
+      }
+    }
+
+    case 'camera.addKeyframe': {
+      const cameraId =
+        typeof params.id === 'string' ? params.id : state().selectedCameraId ?? project().cameras[0]?.id
+      if (!cameraId) throw new Error('没有可用机位')
+      if (typeof params.frame === 'number') state().setPlayhead(params.frame)
+      state().addCameraKeyframe(cameraId)
+      const track = project().animation.cameraTracks.find((item) => item.cameraId === cameraId)
+      return { cameraId, keys: track?.keys ?? [], playhead: state().playheadFrame }
+    }
+
+    case 'camera.removeKeyframe': {
+      const cameraId =
+        typeof params.id === 'string' ? params.id : state().selectedCameraId ?? project().cameras[0]?.id
+      if (!cameraId) throw new Error('没有可用机位')
+      if (typeof params.frame === 'number') state().setPlayhead(params.frame)
+      state().removeCameraKeyframe(cameraId)
+      const track = project().animation.cameraTracks.find((item) => item.cameraId === cameraId)
+      return { cameraId, keys: track?.keys ?? [] }
+    }
+
     case 'object.list':
       return project().objects.map((object) => ({ ...object }))
 
@@ -338,8 +371,7 @@ export async function executeAgentCommand(method: string, params: Params = {}): 
         playhead: state().playheadFrame,
       }
 
-    case 'timeline.addCut': {
-      const targetFrame =
+    case 'timeline.addCut': {      const targetFrame =
         typeof params.frame === 'number' ? Number(params.frame) : state().playheadFrame
       state().setPlayhead(targetFrame)
       const cameraId =
