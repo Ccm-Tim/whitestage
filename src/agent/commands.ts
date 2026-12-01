@@ -2,6 +2,9 @@ import type { Engine } from '../engine/Engine'
 import type { CameraConfig, SceneObject } from '../core/types'
 import { ASPECTS } from '../core/constants'
 import { BUILTIN_ACTION_CLIPS } from '../core/actions'
+import { activeCameraIdAt } from '../core/timeline'
+import { exportVideo, type VideoFormat, type VideoSource } from '../export/video'
+import { sanitizeFileName } from '../storage/projectFile'
 import { useStore } from '../store/useStore'
 
 let agentEngine: Engine | null = null
@@ -78,6 +81,8 @@ export const AGENT_COMMANDS = [
   { method: 'action.apply', params: { clipId: 'string', objectId: 'string?', frame: 'number?' } },
   { method: 'editor.focus', description: '聚焦当前选中对象' },
   { method: 'editor.screenshot', params: { maxWidth: 'number?' }, description: '当前预览画面截图 dataURL' },
+  { method: 'render.frame', params: { frame: 'number?', width: 'number?', height: 'number?' }, description: '渲染单帧 PNG dataURL' },
+  { method: 'render.video', params: { format: 'webm|mp4|mov|flv|png', width: 'number?', height: 'number?', from: 'number?', to: 'number?', fps: 'number?', bitrate: 'number?', source: 'camera|preview' }, description: '渲染视频或 PNG 序列并写入 Agent artifacts' },
   { method: 'history.undo', description: '撤销上一步编辑' },
   { method: 'history.redo', description: '重做' },
   { method: 'history.status', description: '撤销 / 重做栈状态' },
@@ -507,6 +512,157 @@ export async function executeAgentCommand(method: string, params: Params = {}): 
       const ratio = ASPECTS[project().output.aspect].ratio
       const url = agentEngine.captureThumb(ratio, maxWidth)
       return { dataUrl: url, width: maxWidth }
+    }
+
+    case 'render.frame': {
+      if (!agentEngine) throw new Error('编辑器尚未初始化')
+      const current = project()
+      const frame = Math.max(
+        0,
+        Math.min(
+          current.timeline.durationFrames,
+          Math.round(typeof params.frame === 'number' ? params.frame : state().playheadFrame),
+        ),
+      )
+      state().setPlaying(false)
+      state().setPlayhead(frame)
+      agentEngine.syncProject(useStore.getState().project!)
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const nextProject = project()
+      const cameraId = activeCameraIdAt(nextProject, frame) ?? nextProject.cameras[0]?.id
+      if (!cameraId) throw new Error('没有可用机位')
+      const width = Math.max(64, Math.min(1920, Math.round(Number(params.width) || 960)))
+      const height = Math.max(64, Math.round(width / ASPECTS[nextProject.output.aspect].ratio))
+      const camera = nextProject.cameras.find((item) => item.id === cameraId)
+      const canvas = camera?.dof
+        ? agentEngine.renderCameraFrameWithDof(cameraId, width, height)
+        : agentEngine.renderCameraFrame(cameraId, width, height)
+      if (!canvas) throw new Error('当前帧渲染失败')
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        frame,
+        cameraId,
+        width: canvas.width,
+        height: canvas.height,
+      }
+    }
+
+    case 'render.video': {
+      if (!agentEngine) throw new Error('编辑器尚未初始化')
+      const current = project()
+      const format = (
+        ['webm', 'mp4', 'mov', 'flv', 'png'].includes(String(params.format))
+          ? String(params.format)
+          : 'webm'
+      ) as VideoFormat
+      const width = Math.max(
+        64,
+        Math.min(1920, Math.round(Number(params.width) || Math.min(1280, current.output.width))),
+      )
+      const height = Math.max(
+        64,
+        Math.min(1080, Math.round(Number(params.height) || width / ASPECTS[current.output.aspect].ratio)),
+      )
+      const source: VideoSource = params.source === 'preview' ? 'preview' : 'camera'
+      const from = Math.max(
+        0,
+        Math.min(
+          current.timeline.durationFrames - 1,
+          Math.round(typeof params.from === 'number' ? params.from : 0),
+        ),
+      )
+      const to = Math.max(
+        from,
+        Math.min(
+          current.timeline.durationFrames - 1,
+          Math.round(
+            typeof params.to === 'number' ? params.to : current.timeline.durationFrames - 1,
+          ),
+        ),
+      )
+      const fps = Math.max(
+        1,
+        Math.min(60, Math.round(Number(params.fps) || current.output.fps || 24)),
+      )
+      const result = await exportVideo(
+        agentEngine,
+        {
+          format,
+          source,
+          width,
+          height,
+          fps,
+          from,
+          to,
+          bitrate: Math.max(500_000, Number(params.bitrate) || 6_000_000),
+        },
+        () => {},
+      )
+      const extension = result.extension
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      const filename = `${sanitizeFileName(current.name)}_${stamp}.${extension}`
+      const bridge = (state().agentUrl || 'http://127.0.0.1:8787').replace(/\/$/, '')
+      const token = state().agentToken || 'whitestage-local'
+      try {
+        const response = await fetch(
+          `${bridge}/artifact?name=${encodeURIComponent(filename)}`,
+          {
+            method: 'POST',
+            headers: {
+              'x-agent-token': token,
+              'content-type': result.blob.type || 'application/octet-stream',
+            },
+            body: result.blob,
+          },
+        )
+        const payload = (await response.json()) as {
+          ok?: boolean
+          path?: string
+          filename?: string
+          size?: number
+          error?: string
+        }
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || `artifact upload failed: ${response.status}`)
+        }
+        return {
+          path: payload.path,
+          filename: payload.filename ?? filename,
+          size: payload.size ?? result.blob.size,
+          format,
+          width,
+          height,
+          fps,
+          from,
+          to,
+          frames: to - from + 1,
+        }
+      } catch (err) {
+        const url = URL.createObjectURL(result.blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = filename
+        anchor.style.display = 'none'
+        document.body.appendChild(anchor)
+        anchor.click()
+        setTimeout(() => {
+          anchor.remove()
+          URL.revokeObjectURL(url)
+        }, 2000)
+        return {
+          downloaded: true,
+          filename,
+          size: result.blob.size,
+          format,
+          width,
+          height,
+          fps,
+          from,
+          to,
+          frames: to - from + 1,
+          note: `Artifact 上传失败，已改为浏览器下载：${err instanceof Error ? err.message : String(err)}`,
+        }
+      }
     }
 
     default:
